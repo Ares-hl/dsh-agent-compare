@@ -11,6 +11,7 @@
 - If a settings write fails, retry the last choice without losing the draft. A delayed error for an older edit no longer overrides a later successful save.
 - Page and interaction text checks wait for fully transparent confirmations to become visible. A visible copy of the same message can still satisfy the check.
 - Screen readers can identify the current candidate stage, navigate the preview sizes as one group, and distinguish a tool receipt from the comparison in the main conversation.
+- Reject invalid candidate counts, styles and model selections before allocating a private workspace for a folder comparison.
 - Plain-folder comparisons preserve generated line endings when saving files. On Windows, adoption and undo work when the private checkout extends beyond the usual path-length limit.
 
 ## 3.3.1

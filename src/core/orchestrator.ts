@@ -208,6 +208,7 @@ export class Comparer {
   private async prepareStart(input: StartInput, task: string, reservation: object): Promise<RunRecord> {
     // Any directory works: a repository is copied as it is; anything else
     // starts both versions in a private, empty repository of this run.
+    const { mode, routes, strategies } = candidatePlan(input)
     const workspace = await resolveWorkspace(input.repo)
     this.assertOpen()
     const runId = newRunId()
@@ -222,8 +223,6 @@ export class Comparer {
       target = { kind: 'folder', ...(workspace.folder ? { folder: workspace.folder } : {}) }
     }
     const info = await inspectProject(projectDirectory(root, projectPath))
-
-    const { mode, routes, strategies } = candidatePlan(input)
     const blind = input.blind !== false
 
     const scratch = this.store.artifacts(runId)
