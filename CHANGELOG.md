@@ -7,6 +7,7 @@
 - Read comparison milestones from the restored conversation log even when an earlier log had the same identifier and length.
 - Keep file previews and their copy buttons bound to the currently selected file. Copy answers and code inside a modal on hosts that require a selection. Read inline code and table boundaries as written in the answer.
 - The restart notice shows the interface and running backend versions. A temporary version lookup failure can be retried when a view reopens.
+- Plain-folder comparisons preserve generated line endings when saving files. On Windows, adoption and undo work when the private checkout extends beyond the usual path-length limit.
 
 ## 3.3.1
 
