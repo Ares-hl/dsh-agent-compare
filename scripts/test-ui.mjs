@@ -1504,6 +1504,12 @@ try {
     const settings = page.getByRole('region', { name: 'A|B 比较设置' })
     if (!await settings.locator('.ac-settings-foot').isVisible()) await settings.locator('.ac-more-settings').click()
     await page.waitForFunction(() => document.querySelector('.ac-settings-foot')?.textContent.includes('设置已保存在此对话'))
+    const initialCount = settings.getByRole('button', { name: '2 版', exact: true })
+    if (await initialCount.getAttribute('aria-pressed') !== 'true') {
+      const resetCount = page.waitForResponse(response => response.url().endsWith('/harness/preferences') && response.request().postDataJSON()?.value?.versions === 2 && response.ok())
+      await initialCount.click()
+      await resetCount
+    }
     const editor = page.locator('#draft')
     await editor.fill('Keep editing while settings are saved')
     let failLatest = false, releaseOlder
