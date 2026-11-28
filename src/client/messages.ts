@@ -227,6 +227,8 @@ export const messages: Readonly<Record<string, string>> = {
   "无法读取当前模型与项目：": "Could not load the current model and project: ",
   "重新读取模型与项目": "Reload model and project",
   "重新读取设置": "Reload settings",
+  "重试保存": "Retry saving",
+  "等待重试保存": "Changes are waiting to be saved",
   "重新检查接口": "Recheck interfaces",
   "比较记录": "Comparison records",
   "本对话的 A|B 结果": "A|B results in this conversation",

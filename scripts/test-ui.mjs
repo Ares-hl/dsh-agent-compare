@@ -1497,6 +1497,53 @@ try {
   await page.keyboard.press('Enter')
   check(!await directory.getByRole('button', { name: '复制完整路径' }).isVisible() && await directoryName.evaluate(e => e === document.activeElement), 'closing the full directory should restore a compact row and retain keyboard focus')
 
+  // Only the latest edit owns save feedback, also when an older write completes late.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open('compose')
+  {
+    const settings = page.getByRole('region', { name: 'A|B 比较设置' })
+    if (!await settings.locator('.ac-settings-foot').isVisible()) await settings.locator('.ac-more-settings').click()
+    await page.waitForFunction(() => document.querySelector('.ac-settings-foot')?.textContent.includes('设置已保存在此对话'))
+    const editor = page.locator('#draft')
+    await editor.fill('Keep editing while settings are saved')
+    let failLatest = false, releaseOlder
+    const olderGate = new Promise(resolve => { releaseOlder = resolve })
+    const preferencePath = '**/harness/preferences'
+    const matchesWrite = (request, versions) => request.url().endsWith('/harness/preferences') && request.postDataJSON()?.value?.versions === versions
+    await page.route(preferencePath, async route => {
+      if (matchesWrite(route.request(), 3)) await olderGate
+      if (matchesWrite(route.request(), 3) || (failLatest && matchesWrite(route.request(), 2))) {
+        return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Preference write unavailable' }) })
+      }
+      return route.continue()
+    })
+    try {
+      const older = page.waitForRequest(request => matchesWrite(request, 3))
+      await settings.getByRole('button', { name: '3 版', exact: true }).click()
+      await older
+      const latest = page.waitForResponse(response => matchesWrite(response.request(), 4) && response.ok())
+      await settings.getByRole('button', { name: '4 版', exact: true }).click()
+      releaseOlder()
+      await latest
+      await page.waitForFunction(() => document.querySelector('.ac-settings-foot')?.textContent.includes('设置已保存在此对话'))
+      check(await settings.getByRole('alert').filter({ hasText: 'Preference write unavailable' }).count() === 0, 'an earlier write failure must not override the successful final edit')
+      failLatest = true
+      await settings.getByRole('button', { name: '2 版', exact: true }).click()
+      const retry = settings.getByRole('button', { name: '重试保存', exact: true })
+      await retry.waitFor()
+      check(!(await settings.locator('.ac-settings-foot').innerText()).includes('设置已保存在此对话'), 'a failed final save must not report success')
+      failLatest = false
+      const retried = page.waitForResponse(response => matchesWrite(response.request(), 2) && response.ok())
+      await retry.click()
+      const ack = await (await retried).json()
+      await page.waitForFunction(() => document.querySelector('.ac-settings-foot')?.textContent.includes('设置已保存在此对话'))
+      check(ack.value.versions === 2 && await retry.count() === 0 && await editor.inputValue() === 'Keep editing while settings are saved', 'retry the last choice without losing the draft or leaving an obsolete alert')
+    } finally {
+      releaseOlder()
+      await page.unroute(preferencePath)
+    }
+  }
+
   check(errors.length === 0, `unexpected browser errors: ${errors.join('; ')}`)
   console.log(JSON.stringify({ assertions, screenshots: output, browser: browser.version(), engine, channel, embeddedCookies, directCookieIsolation: true, expectedBrowserDenials, react: await page.evaluate(() => React.version), node: process.version }))
 } catch (error) {

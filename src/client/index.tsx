@@ -100,7 +100,7 @@ function withVersions(p: AbPreferences, versions: number): AbPreferences {
   return { ...p, versions, styles: stylesFor(versions, p.styles), models }
 }
 /** Selected messages stay in this conversation's composer memory until submission. */
-interface AbMode { preferences: AbPreferences; version: number; loaded: boolean; loading: boolean; collapsed: boolean; saving: number; runId?: string; refreshVersion?: number; dismissedRunId?: string; autoCollapsedRunId?: string; contextSelection: SelectedMessage[]; error?: string; pending: Promise<void>; listeners: Set<() => void> }
+interface AbMode { preferences: AbPreferences; version: number; loaded: boolean; loading: boolean; collapsed: boolean; saving: number; runId?: string; refreshVersion?: number; dismissedRunId?: string; autoCollapsedRunId?: string; contextSelection: SelectedMessage[]; error?: string; saveError?: string; pending: Promise<void>; listeners: Set<() => void> }
 const modes = new Map<string, AbMode>()
 const registeredShells = new WeakSet<InputShell>()
 function modeFor(sessionId: string): AbMode {
@@ -119,9 +119,24 @@ async function loadMode(sessionId: string): Promise<void> {
 }
 function saveMode(sessionId: string, next: AbPreferences): void {
   const mode = modeFor(sessionId)
-  mode.preferences = next; mode.saving++; delete mode.error; publishMode(mode)
-  mode.pending = mode.pending.catch(() => {}).then(async () => { await call('preferences', { sessionId, value: next }) }).catch((e: Error) => { mode.error = t("设置未保存：{0}", { 0: e.message }); throw e }).finally(() => { mode.saving--; publishMode(mode) })
-  void mode.pending.catch(() => {})
+  mode.preferences = next
+  mode.saving++
+  delete mode.error
+  delete mode.saveError
+  const pending: Promise<void> = mode.pending.catch(() => {}).then(async () => {
+    try {
+      await call('preferences', { sessionId, value: next })
+    } catch (error) {
+      if (mode.pending === pending) mode.saveError = t("设置未保存：{0}", { 0: (error as Error).message })
+      throw error
+    } finally {
+      mode.saving--
+      publishMode(mode)
+    }
+  })
+  mode.pending = pending
+  publishMode(mode)
+  void pending.catch(() => {})
 }
 function useAbMode(sessionId: string): AbMode {
   const mode = modeFor(sessionId)
@@ -478,7 +493,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const validPair = slots.every(m => m.provider && m.model) && new Set(slots.map(m => `${m.provider}/${m.model}`)).size === slots.length
   const styles = p.styles?.length === versions ? p.styles : stylesFor(versions, p.styles)
   const blind = p.blind !== false
-  if (!enabled && !mode.error) return null
+  if (!enabled && !mode.error && !mode.saveError) return null
   return <section lang={currentLocale()} className="ac-root ac-composer-settings" aria-label={t("A|B 比较设置")}><Styles />
     <div className="ac-settings-head"><span className="ac-logo">A|B</span><div><b>{t("对比模式")}</b><span>{mode.collapsed ? t("{0} · {1} 版 · {2} · 每版 {3} 分钟", { 0: p.mode === 'same-model' ? t("同一模型 · 不同风格") : t("不同模型 · 同一风格"), 1: versions, 2: blind ? t("盲选") : t("公开对比"), 3: p.generationMinutes }) : t("在下方写需求，发送后在这条对话里同时运行各版。")}</span></div><button className="ac-text-btn" onClick={toggleSettings} aria-expanded={!mode.collapsed}>{mode.collapsed ? t("展开设置") : t("收起")}</button><button className="ac-icon-btn" onClick={close} disabled={busy} aria-label={t("退出 A|B 模式")}><IconClose /></button></div>
     {setup?.capabilities?.ok === false && <div className="ac-feedback" role="alert">{t("当前 DSH ")}{setup.dshVersion ?? t("（版本未知）")}{t(" 缺少比较所需接口：")}{setup.capabilities.missing.join('、')}{t("。请升级或回退至已验证版本；比较记录和草稿保留。")}</div>}
@@ -520,11 +535,16 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
         <button className="ac-btn sm" disabled={busy || !mode.loaded || setup?.capabilities?.ok === false || !clientSupport(sessionId).canExecute || (p.mode === 'cross-model' ? !validPair : !setup?.current.model)} onClick={() => { void example() }}>{busy ? t("正在创建示例…") : t("试跑内置示例")}</button>
       </div>
       {setup?.projectProcess?.platform === 'win32' && setup.projectProcess.windowsCompatControl && <WindowsProcessControl mode={p.windowsProcessCompat} disabled={busy || !mode.loaded} onChange={windowsProcessCompat => saveMode(sessionId, { ...p, windowsProcessCompat })} />}
-      <div className="ac-settings-foot"><span>{t("到时验收已写的改动 · 各版分别消耗用量 · 示例也使用真实模型，生成耗时随模型与环境变化 · ")}{mode.saving ? t("正在保存设置…") : t("设置已保存在此对话")}</span>{(p.exampleKind ?? 'quick') === 'quick' && <ExampleTimingEvidence />}</div>
+      <div className="ac-settings-foot"><span>{t("到时验收已写的改动 · 各版分别消耗用量 · 示例也使用真实模型，生成耗时随模型与环境变化 · ")}{mode.saving ? t("正在保存设置…") : mode.saveError ? t("等待重试保存") : mode.loaded ? t("设置已保存在此对话") : null}</span>{(p.exampleKind ?? 'quick') === 'quick' && <ExampleTimingEvidence />}</div>
     </div>
     </>}
     {setupError && !mode.collapsed && <div className="ac-feedback" role="alert"><span>{t("无法读取当前模型与项目：")}<Diagnostic text={setupError} /></span><button className="ac-text-btn" onClick={() => { setSetupError(undefined); setSetupRetry(value => value + 1) }}>{t("重新读取模型与项目")}</button></div>}
-    {(error || mode.error) && <div className="ac-feedback" role="alert"><Diagnostic text={error ?? mode.error} /><button className="ac-text-btn" onClick={() => { void loadMode(sessionId); setError(undefined) }}>{t("重新读取设置")}</button></div>}
+    {(mode.saveError || error || mode.error) && <div className="ac-feedback" role="alert">
+      <Diagnostic text={mode.saveError ?? error ?? mode.error} />
+      {mode.saveError
+        ? <button className="ac-text-btn" onClick={() => { setError(undefined); saveMode(sessionId, mode.preferences) }}>{t("重试保存")}</button>
+        : <button className="ac-text-btn" onClick={() => { setError(undefined); void loadMode(sessionId) }}>{t("重新读取设置")}</button>}
+    </div>}
   </section>
 }
 
