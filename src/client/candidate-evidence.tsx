@@ -64,8 +64,9 @@ export function StagePill({ c }: { c: Cand }): React.ReactElement {
 export function Track({ c }: { c: Cand }): React.ReactElement {
   const failedAt = c.stage === 'failed' || c.stage === 'interrupted' ? c.error?.stage : undefined
   const current = PIPELINE.findIndex((p) => p.stage === (failedAt ?? c.stage))
+  const label = current < 0 ? t(STAGE_TEXT[c.stage]) : t("第 {0}/{1} 步 · {2}", { 0: current + 1, 1: PIPELINE.length, 2: t(STAGE_TEXT[c.stage]) })
   return (
-    <div className="ac-track" aria-label={t("进度")}>
+    <div className="ac-track" role="img" aria-label={label}>
       {PIPELINE.map((p, i) => {
         const cls = c.stage === 'ready' || i < current ? 'done' : i === current ? (failedAt ? 'bad' : busyStage(c.stage) ? 'now' : '') : ''
         return <i key={p.stage} className={cls} title={t(p.label)} />
