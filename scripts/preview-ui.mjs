@@ -285,21 +285,32 @@ window.fetch = async (url, init) => {
 };
 window.__ModuleLoader__ = {load:({factory})=>{
   const mod=factory(id=>{if(id==='react')return React;throw new Error('unexpected require '+id)}), regs={};
-  const subscribers=new Set(); let claim;
+  const subscribers=new Set(); let claim,leadingSeparator='';
   let input={draft:'',draftRev:0,phase:'plain',attachmentIds:[],occurrences:[{source:'file',ref:'src/App.tsx',clipboardText:'src/App.tsx'}]};
   const notify=()=>{for(const fn of subscribers)fn()};
   const draft=document.getElementById('draft');
   const shell={state:{getSnapshot:()=>input,subscribe:fn=>{subscribers.add(fn);return()=>subscribers.delete(fn)}},
-    beginCommand:(next,span)=>{window.__edits.push({kind:'begin',span});if(span.draftRev!==input.draftRev)return false;claim=next;input={...input,claim:{name:next.name,token:next.token},draft:next.token+draft.value,phase:'claimed',draftRev:input.draftRev+1};notify();return true},
+    beginCommand:(next,span)=>{
+      window.__edits.push({kind:'begin',span});if(span.draftRev!==input.draftRev)return false;
+      const tail=leadingSeparator+draft.value,spelling=next.token.trimEnd(),separator=next.token.slice(spelling.length);
+      if(!separator||!tail.startsWith(separator[0]))leadingSeparator=separator+leadingSeparator;
+      claim=next;input={...input,claim:{name:next.name,token:next.token},draft:spelling+leadingSeparator+draft.value,phase:'claimed',draftRev:input.draftRev+1};notify();return true;
+    },
     focus:()=>draft.focus(),
     setDraft:()=>{throw new Error('whole-draft replacement is forbidden in this harness')},
   };
   const scope={get:n=>n==='conversation'?{input:{for:()=>shell}}:undefined,bail:(_scope,event,request)=>{
-    if(event!=='slash/input-consume-token'||request.guard.span.draftRev!==input.draftRev)return false;
-    window.__edits.push({kind:'consume',span:request.guard.span});claim=undefined;input={...input,claim:undefined,draft:draft.value,phase:'plain',draftRev:input.draftRev+1};notify();return true;
+    if(event==='slash/input-insert-text'&&claim&&request.span.draftRev===input.draftRev&&request.span.start===1&&request.span.end===1){
+      if(window.__refuseSeparator)return false;
+      leadingSeparator=request.text+leadingSeparator;
+      input={...input,draft:claim.token.trimEnd()+leadingSeparator+draft.value,draftRev:input.draftRev+1};notify();return true;
+    }
+    if(event!=='slash/input-consume-token'||!claim||request.guard.span.draftRev!==input.draftRev)return false;
+    const span=request.guard.span;window.__edits.push({kind:'consume',span});draft.value=(leadingSeparator+draft.value).slice(span.end-1);
+    claim=undefined;leadingSeparator='';input={...input,claim:undefined,draft:draft.value,phase:'plain',draftRev:input.draftRev+1};notify();return true;
   }};
   window.__input=()=>input;
-  draft.oninput=()=>{input={...input,draft:(claim?claim.token:'')+draft.value,draftRev:input.draftRev+1};notify()};
+  draft.oninput=()=>{input={...input,draft:(claim?claim.token.trimEnd()+leadingSeparator:'')+draft.value,draftRev:input.draftRev+1};notify()};
   window.__toolTemplate = () => structuredClone(templateRun);
   window.__renderTool = props => { const item=regs['tool.call.toolview']; const element=document.createElement('div'); element.dataset.toolCall=props.callId??'no-id'; document.getElementById('chat').appendChild(element); ReactDOM.createRoot(element).render(React.createElement(item.C,{...item.spec.inject('s1'),...props})); };
   const renderCommand=(result,args='')=>{const cv=regs['conversation.chat.commandview'];const host=document.createElement('div');document.getElementById('chat').appendChild(host);ReactDOM.createRoot(host).render(React.createElement(cv.C,{...cv.spec.inject('s1'),node:{name:'ab',args,outcome:result}}))};
@@ -314,7 +325,8 @@ window.__ModuleLoader__ = {load:({factory})=>{
   document.getElementById('send').onclick=async()=>{
     if(!claim){document.getElementById('notice').textContent='普通发送';return}
     input={...input,phase:'submitting'};notify();
-    try{const outcome=await claim.submit(draft.value,scope,[]);if(outcome.kind==='success'){draft.value='';claim=undefined;input={...input,draft:'',claim:undefined,phase:'plain',draftRev:input.draftRev+1}}else{input={...input,phase:'claimed'};document.getElementById('notice').textContent=outcome.text} }
+    try{const text=input.draft.slice(claim.token.trimEnd().length);const args=text.startsWith(' ')?text.slice(1):text;
+      const outcome=await claim.submit(args,scope,[]);if(outcome.kind==='success'){draft.value='';claim=undefined;leadingSeparator='';input={...input,draft:'',claim:undefined,phase:'plain',draftRev:input.draftRev+1}}else{input={...input,phase:'claimed'};document.getElementById('notice').textContent=outcome.text} }
     catch(error){input={...input,phase:'claimed'};document.getElementById('notice').textContent=error.message}notify();
   };
   if (${JSON.stringify(error)} === 'missing-begin') delete shell.beginCommand;

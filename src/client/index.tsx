@@ -194,14 +194,30 @@ function enterMode(sessionId: string): boolean {
   const shell = inputShell(sessionId), state = inputSnapshot(sessionId)
   if (typeof shell?.beginCommand !== 'function' || !state || !['plain', 'claimed'].includes(state.phase) || (state.claim && state.claim.name !== 'ab')) return false
   const applied = shell.beginCommand({ name: 'ab', token: '/ab ', hint: t("只需写需求；模型与时长在上方选择"), submit: (task) => executeComparison(sessionId, task) }, { start: 0, end: state.claim?.name === 'ab' ? 1 : 0, draftRev: state.draftRev })
-  if (applied) registeredShells.add(shell)
-  return applied
+  if (!applied) return false
+  // DSH can reuse the first space of a pre-existing draft as its command separator.
+  // Give the chip its own space without replacing any text, references or attachments.
+  if (!state.claim && state.draft.startsWith(' ')) {
+    const claimed = shell.state?.getSnapshot()
+    if (claimed?.claim?.name === 'ab' && claimed.draft === '/ab' + state.draft) {
+      const scope = sessionScope(sessionId)
+      const span = { start: 1, end: 1, draftRev: claimed.draftRev }
+      if (scope?.bail?.(scope, 'slash/input-insert-text', { span, text: ' ' }) !== true) {
+        scope?.bail?.(scope, 'slash/input-consume-token', { guard: { kind: 'span', span: { ...span, start: 0 } } })
+        return false
+      }
+    }
+  }
+  registeredShells.add(shell)
+  return true
 }
 function leaveMode(sessionId: string): boolean {
   const scope = sessionScope(sessionId), state = inputSnapshot(sessionId)
   if (!state || !['plain', 'claimed'].includes(state.phase)) return false
   if (state.claim?.name !== 'ab') return true
-  return scope?.bail?.(scope, 'slash/input-consume-token', { guard: { kind: 'span', span: { start: 0, end: 1, draftRev: state.draftRev } } }) === true
+  // In detect coordinates the chip is one unit. Consume its separator only when present.
+  const end = state.claim.token === '/ab ' && state.draft.startsWith('/ab ') ? 2 : 1
+  return scope?.bail?.(scope, 'slash/input-consume-token', { guard: { kind: 'span', span: { start: 0, end, draftRev: state.draftRev } } }) === true
 }
 /** Re-render every second while `on`, for live elapsed times. */
 function useTick(on: boolean): void {
