@@ -46,7 +46,7 @@ export function candidatePrompt(task: string, strategy: Strategy, isolation: 'ow
     `You are one of ${n} candidates handling the same task independently for a side-by-side comparison; the user will compare ${results(n)} results ${identity(comparison.blind)}, and pick one.`,
     ...context,
     '',
-    `Task:\n${task.trim()}`,
+    `Task:\n${task}`,
     '',
     // The task decides the kind of result, not the folder it was asked in.
     'First decide what the task needs:',
@@ -78,7 +78,7 @@ function folderPrompt(task: string, strategy: Strategy, context: readonly string
     `You are one of ${n} candidates handling the same request independently for a side-by-side comparison. The user will look at ${results(n)} results ${identity(blind)}, and pick one.`,
     ...context,
     '',
-    `Request:\n${task.trim()}`,
+    `Request:\n${task}`,
     '',
     freshInstruction(strategy),
     '',

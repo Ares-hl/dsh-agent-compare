@@ -138,7 +138,7 @@ On a phone, choose the mode, number of versions and blind or open comparison. Ch
 
 In short windows, scroll the settings panel while the draft and Send stay in view. In a low landscape window, use Expand settings to change options.
 
-When typing `/ab`, put `--` before a prompt that mentions option names. For example, `/ab --versions 2 -- Explain the --example option` requests two explanations.
+When typing `/ab`, put `--` before a prompt that mentions option names. For example, `/ab --versions 2 -- Explain the --example option` requests two explanations. To preserve the first line’s indentation when pasting code, start it on a new line after `--`.
 
 On a wide screen, select Align pages to bring live previews to the same starting height. Select it again to restore the original layout. Anything typed in a preview stays there.
 

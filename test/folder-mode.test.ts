@@ -123,8 +123,11 @@ describe('a folder outside Git', () => {
 
   it('keeps the picked answer in the conversation note and has nothing to save', async () => {
     const folder = await tmp('ac-folder-answers')
-    const { comparer, runId, done } = await compare(folder, { A: async () => '答案 A', B: async () => '答案 B' }, '什么是盲选？')
+    const task = '    if ready:\r\n\tprint("鲸")  \r\n'
+    const { comparer, runId, done, prompts } = await compare(folder, { A: async () => '答案 A', B: async () => '答案 B' }, task)
     try {
+      expect(done.task).toBe(task)
+      expect(prompts.filter(prompt => prompt.includes('Request:\n' + task + '\n\n'))).toHaveLength(2)
       expect(done.candidates.map(c => c.result)).toEqual(['answer', 'answer'])
       const picked = await comparer.choose(runId, 'B')
       expect(memoryNote(picked)).toMatch(/The picked answer:\n答案 B/)

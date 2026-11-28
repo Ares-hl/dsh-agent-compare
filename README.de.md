@@ -132,7 +132,7 @@ Am Smartphone wählen Sie Vergleichsmodus, Anzahl der Versionen und ob die Auswa
 
 In niedrigen Fenstern lässt sich der Einstellungsbereich separat scrollen. Eingabefeld und Senden bleiben sichtbar. Im flachen Querformat öffnen Sie die Optionen mit „Expand settings“.
 
-Wenn Ihr Auftrag Optionsnamen enthält, setzen Sie bei `/ab` ein `--` vor den Text. Mit `/ab --versions 2 -- Erkläre die Option --example` erhalten Sie zwei Erklärungen.
+Wenn Ihr Auftrag Optionsnamen enthält, setzen Sie bei `/ab` ein `--` vor den Text. Mit `/ab --versions 2 -- Erkläre die Option --example` erhalten Sie zwei Erklärungen. Fügen Sie Code in einer neuen Zeile nach `--` ein, damit die Einrückung der ersten Zeile erhalten bleibt.
 
 Auf breiten Bildschirmen richtet „Align pages“ die Oberkanten der interaktiven Seiten aneinander aus. Ein zweiter Klick stellt die ursprüngliche Anordnung wieder her. Bereits eingegebene Werte bleiben erhalten.
 

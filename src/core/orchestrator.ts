@@ -194,8 +194,8 @@ export class Comparer {
 
   private async startRun(input: StartInput): Promise<RunRecord> {
     if (this.opts.prepareProjectProcess === undefined) throw new Error('项目命令没有可用的写入边界；请由宿主提供进程沙箱后开始比较')
-    const task = input.task.trim()
-    if (task === '') throw new Error('任务描述为空')
+    const task = input.task
+    if (task.trim() === '') throw new Error('任务描述为空')
     if (input.windowsProcessCompat !== undefined && !['auto', 'off'].includes(input.windowsProcessCompat)) throw new Error('Windows 进程兼容设置无效')
     const active = [...this.live.values()].filter((l) => l.record.state === 'running').length
     if (active + this.startReservations.size >= (this.opts.maxActiveRuns ?? 1)) throw new BusyError('已有一轮比较正在准备或生成，请等它结束或停止后再开始新的一轮')

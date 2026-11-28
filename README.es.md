@@ -132,7 +132,7 @@ En el móvil, elige el modo, el número de versiones y si la comparación será 
 
 En ventanas bajas puedes desplazarte por los ajustes sin perder de vista el borrador ni el botón de envío. En horizontal, pulsa «Expand settings» para abrir las opciones.
 
-Si tu petición menciona opciones de `/ab`, escribe `--` antes del texto. Por ejemplo, `/ab --versions 2 -- Explica la opción --example` pide dos explicaciones.
+Si tu petición menciona opciones de `/ab`, escribe `--` antes del texto. Por ejemplo, `/ab --versions 2 -- Explica la opción --example` pide dos explicaciones. Para conservar la sangría de la primera línea de código, pégalo en una línea nueva después de `--`.
 
 En una pantalla ancha, pulsa «Align pages» para que las páginas interactivas empiecen a la misma altura. Vuelve a pulsarlo para recuperar la disposición original conservando lo escrito en cada página.
 

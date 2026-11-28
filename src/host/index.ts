@@ -553,11 +553,11 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
           // The built-in example is a separate repository; this conversation's history does not describe it.
           if (!input.example) conversationContext = buildConversationContext(agent.session.snapshotEvents(0), contextRequestOf(saved, ui?.contextIds, ui?.contextDigests), await pendingNotes(agent.session))
         } catch (error) { return { kind: 'error', text: (error as Error).message } }
-        if (!input.example && input.task === '') return { kind: 'error', text: '请在输入框中写下要比较的需求，或点击「试跑示例」。' }
+        if (!input.example && input.task.trim() === '') return { kind: 'error', text: '请在输入框中写下要比较的需求，或点击「试跑示例」。' }
         try {
           const r = await comparer.start({
             repo: input.example ? await createExampleRepo(store.examplesDir, undefined, exampleKind) : await repoFor(agent, signal),
-            task: input.task === '' ? exampleTask(exampleKind) : input.task,
+            task: input.task.trim() === '' ? exampleTask(exampleKind) : input.task,
             ...plan,
             hostContext: agent,
             sessionId: agent.session.id,

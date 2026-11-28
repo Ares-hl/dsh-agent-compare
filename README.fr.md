@@ -132,7 +132,7 @@ Sur téléphone, choisissez le mode, le nombre de versions et la comparaison à 
 
 Dans une fenêtre basse, les réglages défilent séparément et le champ de saisie et le bouton d’envoi restent visibles. En mode paysage sur petit écran, « Expand settings » permet de rouvrir les réglages.
 
-Si votre demande contient des noms d’options de `/ab`, placez `--` avant son texte. Par exemple, `/ab --versions 2 -- Explique l’option --example` demande deux explications.
+Si votre demande contient des noms d’options de `/ab`, placez `--` avant son texte. Par exemple, `/ab --versions 2 -- Explique l’option --example` demande deux explications. Pour conserver le retrait de la première ligne de code, collez le code sur une nouvelle ligne après `--`.
 
 Sur grand écran, « Align pages » place les pages interactives à la même hauteur. Un second clic rétablit la disposition initiale et conserve la saisie dans chaque page.
 
