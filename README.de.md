@@ -44,7 +44,7 @@ Aufnahme mit kontrollierten Kandidaten in einem echten DSH-Host: Wale und Live-S
 
 Diese Bilder und Animationen zeigen kontrollierte Kandidaten in einem echten DSH-Host. Sie zeigen die tatsächliche Oberfläche und den Ablauf; Modellqualität und Laufzeiten werden getrennt beschrieben.
 
-[![Echte Oberfläche: vier interaktive Seiten mit ihren Antworten und Schritten.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)
+[![Echte DSH-Oberfläche: Beide Seiten vor der Blindwahl nebeneinander ausprobieren. Beide haben die gemeinsamen Prüfungen bestanden.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
 Bediene alle vier Seiten direkt und lies die jeweilige Antwort neben dem Ergebnis. Steps zeigt die vom Host gelieferten Gedanken und Werkzeugaufrufe.
 
@@ -163,16 +163,16 @@ Schritte zeigen nur Informationen, die Modell und Host bereitstellen. Lange Aufz
 
 <p align="center"><sub>Nahaufnahme der Wale: feste Kandidaten; das Skriptmodell wartet 9 s pro Schritt, damit man zusehen kann; geschnitten, sonst Originalgeschwindigkeit.</sub></p>
 
-[![Echte Oberfläche: Antwort neben der ausgewählten Seite, mit Wahlgründen gespeichert.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)
+[![Echte DSH-Oberfläche: Dateiänderungen vor der Übernahme prüfen.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
 
 Im Fokus steht die Antwort neben der Seite. Gründe für die Wahl bleiben erhalten; speichere oder prüfe Änderungen und kehre ins gleiche Gespräch zurück.
 
 <details>
 <summary>Weitere echte Ansichten: Antworten, Einstellungen, Englisch und Handybreite</summary>
 
-[![Echte Oberfläche: ein Gruß im Projekt erhält vier Antworten ohne Dateiänderung oder Build.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)
+[![Echte DSH-Oberfläche: Einen A/B-Vergleich im ursprünglichen Gespräch aufrufen.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
 
-[![Echte Oberfläche: Versionen, Stile und Gesprächskontext einstellen.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)
+[![Echte DSH-Oberfläche: Anzahl, Stile und Gesprächskontext festlegen.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
 
 [![Echte englische Oberfläche: drei Antworten, B mit Gründen ausgewählt.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
 

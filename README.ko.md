@@ -44,7 +44,7 @@
 
 다음 이미지와 애니메이션은 실제 DSH 호스트에서 고정 후보를 실행한 화면입니다. 실제 UI와 작업 흐름을 보여 주며, 외부 모델의 품질·속도 측정과 구분합니다.
 
-[![실제 UI: 직접 조작하는 네 페이지와 각 답변·단계.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)
+[![실제 DSH 화면에서 블라인드 선택 전에 두 페이지를 나란히 사용해 봅니다. 두 버전 모두 공통 검사를 통과했습니다.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
 네 페이지를 직접 조작하고 각 답변을 페이지와 함께 볼 수 있습니다. Steps를 열면 호스트가 제공한 생각과 도구 호출을 확인할 수 있습니다.
 
@@ -163,16 +163,16 @@ DSH를 다시 시작합니다. 업데이트 전에는 같은 기록을 사용하
 
 <p align="center"><sub>고래 클로즈업: 고정 후보. 잘 보이도록 스크립트 모델이 단계마다 9초 기다립니다. 편집 있음, 나머지는 원래 속도.</sub></p>
 
-[![실제 UI: 선택한 페이지 옆 답변과 이유를 포함한 저장.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)
+[![실제 DSH 화면에서 적용을 확정하기 전에 파일 변경 내용을 검토합니다.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
 
 한 버전에 집중하면 답변과 페이지가 나란히 표시됩니다. 선택 이유를 남기고 저장하거나 변경을 검토한 뒤 같은 주 대화로 돌아갑니다.
 
 <details>
 <summary>더 많은 실제 화면: 답변, 설정, 영어 UI, 휴대폰 너비</summary>
 
-[![실제 UI: 프로젝트에서 인사하면 파일 변경이나 빌드 없이 네 가지 답변.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)
+[![실제 DSH 화면에서 원래 대화의 A/B 비교를 다시 엽니다.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
 
-[![실제 UI: 버전, 스타일과 대화 컨텍스트 설정.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)
+[![실제 DSH 화면에서 후보 수, 스타일과 대화 맥락을 설정합니다.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
 
 [![실제 영어 UI: 세 답변을 나란히 비교하고 B와 이유 선택.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
 

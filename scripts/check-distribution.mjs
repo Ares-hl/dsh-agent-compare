@@ -63,15 +63,18 @@ for (const file of evidence.files) {
   assert.equal(bytes.length, file.bytes)
   assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256)
 }
-const gallery = JSON.parse(await localFile('assets/readme/gallery-2.0/manifest.json'))
+const gallery = JSON.parse(await localFile('assets/readme/gallery-3.5.1/manifest.json'))
 assert.equal(gallery.schema, 'agentcompare.gallery/v1')
 assert.equal(gallery.packageVersion, pkg.version)
 assert.equal(gallery.privatePathsHidden, true)
+assert.match(gallery.capturePackageVersion, /^\d+\.\d+\.\d+$/)
+assert.match(gallery.runtimeSource, /^[a-f0-9]{40}$/)
+assert.match(gallery.runtimeArchiveSha256, /^[a-f0-9]{64}$/)
 assert.deepEqual(screenshots, gallery.files.map(file => file.url))
 assert.equal(gallery.files.filter(file => file.kind === 'illustration').length, 2)
 assert.equal(gallery.files.filter(file => file.kind === 'screenshot').length, 6)
 for (const file of gallery.files) {
-  assert.ok(file.path.startsWith('assets/readme/gallery-2.0/'), 'Gallery media must stay in the repository-only asset directory')
+  assert.ok(file.path.startsWith('assets/readme/gallery-3.5.1/'), 'Gallery media must stay in the repository-only asset directory')
   assert.equal(file.url, repo.replace('https://github.com/', 'https://raw.githubusercontent.com/') + '/main/' + file.path, 'Gallery URLs must use the canonical repository on GitHub hosting')
   assert.ok(!new URL(file.url).search && !new URL(file.url).hash)
   const bytes = await localFile(file.path), size = pngSize(bytes)
@@ -82,5 +85,12 @@ for (const file of gallery.files) {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256)
   assert.ok(typeof file.title === 'string' && file.title.trim())
 }
+for (const view of gallery.supplementary ?? []) {
+  assert.ok(view.path.startsWith('assets/readme/gallery-3.5.1/'))
+  const bytes = await localFile(view.path), size = pngSize(bytes)
+  assert.deepEqual(size, { width: view.width, height: view.height })
+  assert.equal(bytes.length, view.bytes)
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), view.sha256)
+}
 assert.ok(pkg.files.includes('assets') && pkg.files.includes('screenshots.json'))
-console.log(JSON.stringify({ package: pkg.name, version: pkg.version, bundle: true, prebuiltEntries: true, icon, screenshots: screenshots.length, illustrations: 2, runtimeCaptures: 6, screenshotSource: evidence.packageVersion }))
+console.log(JSON.stringify({ package: pkg.name, version: pkg.version, bundle: true, prebuiltEntries: true, icon, screenshots: screenshots.length, illustrations: 2, runtimeCaptures: 6, galleryCaptureVersion: gallery.capturePackageVersion, galleryCaptureSource: gallery.runtimeSource, archivedCaptureVersion: evidence.packageVersion }))

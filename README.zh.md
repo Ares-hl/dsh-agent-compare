@@ -47,7 +47,7 @@
 
 下面的截图与动图来自真实 DSH 宿主中的固定候选。它们展示实际界面与操作流程；模型生成质量、耗时和 UI 演示分开说明。
 
-[![真实界面：四版可操作页面及各自的回复和步骤。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)
+[![真实 DSH 界面：盲选前并排操作两版网页，两版均通过共同验收。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
 四版页面可以直接操作，回复与页面同等呈现；展开「过程」还能看到思考与工具调用。
 
@@ -170,16 +170,16 @@ dsh plugin --profile web add ./dsh-agent-compare-3.5.1.tgz
 
 <p align="center"><sub>大肥鱼特写：固定候选，脚本模型每步等 9 秒，方便看清；有剪辑，其余原速。</sub></p>
 
-[![真实界面：回复与选中页面并排，保存结果并记录选择理由。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)
+[![真实 DSH 界面：采用前核对文件变更，再确认写入。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
 
 专注一版时，回复与页面并排；选定理由、保存或审查采用之后，继续原来的主对话。
 
 <details>
 <summary>更多真实界面：回答、设置、English 与手机宽度</summary>
 
-[![真实界面：在项目里打招呼，得到四种回答，没有修改或构建项目。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)
+[![真实 DSH 界面：在主对话查看原来的 A/B 比较。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
 
-[![真实界面：设置版本、风格和主对话上下文。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)
+[![真实 DSH 界面：选择比较版数、风格与主对话上下文。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
 
 [![真实英文界面：三版回答并排，B 被选中并记录理由。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
 

@@ -44,7 +44,7 @@ Gerçek bir DSH ortamında kontrollü aday kaydı: balinalar ve canlı adımlar,
 
 Bu ekran görüntüleri ve animasyonlar gerçek bir DSH ortamındaki kontrollü adayları gösterir. Gerçek arayüzü ve iş akışını sergilerler; model kalitesi ve zamanlama ayrıca açıklanmıştır.
 
-[![Gerçek arayüz: yanıtları ve adımlarıyla birlikte dört etkileşimli sayfa.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)
+[![Gerçek DSH arayüzünde kör seçimden önce iki sayfayı yan yana deneyin. İkisi de ortak kontrollerden geçti.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
 Her yanıtın kendi sayfasıyla eşit konumda gösterildiği dört sayfanın tamamını doğrudan kullanın. Ortamın sağladığı düşünceleri ve araç çağrılarını incelemek için Adımlar'ı (Steps) açın.
 
@@ -169,16 +169,16 @@ Adımlar yalnızca model ve ortamın sağladığı bilgileri içerir. Uzun kayı
 
 <p align="center"><sub>Balina yakın çekimi: kontrollü adaylar; betikli model izlenebilmesi için adım başına 9 sn bekler; kırpılmış, diğer bölümler özgün hızındadır.</sub></p>
 
-[![Gerçek arayüz: seçilen sayfanın yanında yanıt, seçim gerekçeleriyle kaydedilmiş.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)
+[![Gerçek DSH arayüzünde uygulamayı onaylamadan önce dosya değişikliklerini inceleyin.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
 
 Odaktayken yanıt sayfanın yanında durur. Seçim gerekçelerini saklayın, değişiklikleri kaydedin veya inceleyin, ardından aynı sohbete dönün.
 
 <details>
 <summary>Daha fazla gerçek görünüm: yanıtlar, ayarlar, İngilizce ve telefon genişliği</summary>
 
-[![Gerçek arayüz: bir projedeki selamlama, projeyi değiştirmeden veya derlemeden dört yanıt alır.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)
+[![Gerçek DSH arayüzünde bir A/B karşılaştırmasına ilk sohbetinden dönün.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
 
-[![Gerçek arayüz: sürüm, stil ve sohbet bağlamı ayarları.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)
+[![Gerçek DSH arayüzünde aday sayısını, stilleri ve sohbet bağlamını ayarlayın.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
 
 [![Gerçek İngilizce arayüz: yan yana üç yanıt, B gerekçelerle seçilmiş.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
 
