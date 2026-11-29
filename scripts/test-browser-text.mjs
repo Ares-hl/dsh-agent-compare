@@ -20,6 +20,14 @@ const server = createServer((request, response) => {
     <p><span style="display:contents">Nested <b>details</b></span></p>
     <div style="visibility:hidden"><span style="visibility:visible">Visible exception</span></div>
     <p id="fade" style="opacity:0">Ready after fade</p>
+    <div style="display:contents"><span>Inline bridge</span> <b>inside contents</b></div>
+    <noscript>Inactive fallback content</noscript>
+    <p style="position:absolute;clip:rect(0px,0px,0px,0px)">Visually concealed announcement</p>
+    <p style="clip-path:inset(50%)">Zero-area inset message</p>
+    <p style="clip-path:inset(10%)">Partly clipped visible title</p>
+    <div style="position:relative;height:0;overflow:hidden"><p>Zero-height panel text</p></div>
+    <p style="transform:scale(0)">Zero-scale paragraph</p>
+    <p><span style="position:relative;overflow:hidden">Readable inline fragment</span></p>
     <button id="save">Save</button><p id="status" role="status"></p>
     <script>
       setTimeout(() => document.querySelector('#ready').textContent = ['Page','ready'].join(' '), 1100)
@@ -51,7 +59,18 @@ try {
   assert.match(transparent.reason, /Pending approval/)
   assert.equal(transparent.steps[0].ok, false, 'A partially transparent phrase must not qualify an interaction')
   assert.equal(transparent.steps[1].ok, false, 'A hidden sentence cannot borrow visible words from different paragraphs')
-  console.log('Rendered text verified across delayed actions, nested and transparent elements, and duplicate messages.')
+  const clipped = await exercise('clipped', 'Inline bridge inside contents', [
+    { expectText: 'Visually concealed announcement' },
+    { expectText: 'Zero-area inset message' },
+    { expectText: 'Zero-height panel text' },
+    { expectText: 'Zero-scale paragraph' },
+    { expectText: 'Partly clipped visible title' },
+    { expectText: 'Readable inline fragment' },
+  ])
+  assert.equal(clipped.outcome, 'failed')
+  assert.ok(!clipped.reason.includes('Inline bridge inside contents'))
+  assert.deepEqual(clipped.steps.map(step => step.ok), [false, false, false, false, true, true])
+  console.log('Rendered text verified across delayed actions, concealed boxes and duplicate messages.')
 } finally {
   server.closeAllConnections()
   if (server.listening) await new Promise(resolve => server.close(resolve))

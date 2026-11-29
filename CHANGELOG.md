@@ -5,7 +5,8 @@
 - Accept the live peer supplied by DSH's authenticated route and preserve the existing connection check on older hosts. The installed package supplies the version shown by the interface.
 - When an empty host response or a proxy error arrives, show a readable response in Chinese or English and provide a clear way to retry. A failed model lookup ends its loading status.
 - Apply the newest model list after a comparison mode change. Late results and errors from cancelled requests stay separate from the current choices.
-- When saved settings cannot be read, keep the draft and offer a retry before showing editable controls.
+- Keep the draft and offer a retry when saved settings are unreadable or incomplete. Show editable controls after reading valid settings.
+- Browser checks reject text in fully clipped, collapsed or scaled-away boxes and retain text that is still visible.
 - Show saved, undone and needs-attention outcomes directly in history so readers can distinguish them before opening a run.
 - Identify a Windows host workspace permission failure and offer verification of the retained candidate after the environment is corrected.
 

@@ -70,23 +70,59 @@ function containsRenderedText(expected: string): boolean {
   if (!body?.getClientRects().length) return false
   const rendered = body.innerText
   if (!rendered.includes(expected)) return false
-  if ([document.documentElement, body].some(el => getComputedStyle(el).opacity === '0')) return false
+  function concealsText(element: Element): boolean {
+    const style = getComputedStyle(element)
+    if (style.opacity === '0') return true
 
-  // innerText already accounts for layout, line breaks and hidden elements, but includes
-  // content under opacity:0. Split only where a transparent subtree contains rendered text.
-  const transparent = new Set<Element>()
+    // The legacy rect() applies only to absolutely positioned boxes.
+    if (style.position === 'absolute' || style.position === 'fixed') {
+      const coordinates = /^rect\((.*)\)$/.exec(style.clip)?.[1]?.split(/[,\s]+/).map(Number.parseFloat)
+      if (coordinates?.length === 4) {
+        const [top, right, bottom, left] = coordinates as [number, number, number, number]
+        if (top >= bottom || left >= right) return true
+      }
+    }
+
+    // Recognize zero-area inline clips without treating partly visible boxes
+    // or content reached by ordinary scrolling as hidden.
+    const transformed = style.transform !== 'none' || (!!style.scale && style.scale !== 'none')
+    const inset = /^inset\(([^()]+)\)$/.exec(style.clipPath)?.[1]?.split(/\s+round\s+/)[0]?.trim()
+    if (inset || transformed) {
+      const { width, height } = element.getBoundingClientRect()
+      if (transformed && (width === 0 || height === 0)) return true
+      if (inset) {
+        const values = inset.split(/\s+/)
+        const [top, right = top, bottom = top, left = right] = values
+        const collapsed = (a: string | undefined, b: string | undefined, size: number): boolean => {
+          if (a?.endsWith('%') && b?.endsWith('%')) return Number.parseFloat(a) + Number.parseFloat(b) >= 100
+          if (transformed) return false
+          const pixels = (v?: string): number => v?.endsWith('%') ? Number.parseFloat(v) * size / 100 : v?.endsWith('px') ? Number.parseFloat(v) : NaN
+          return pixels(a) + pixels(b) >= size
+        }
+        if (values.length <= 4 && (collapsed(top, bottom, height) || collapsed(left, right, width))) return true
+      }
+    }
+    const clips = (overflow: string): boolean => overflow === 'hidden' || overflow === 'clip'
+    return style.position !== 'static' && style.display !== 'inline' &&
+      ((clips(style.overflowY) && element.clientHeight === 0) || (clips(style.overflowX) && element.clientWidth === 0))
+  }
+
+  if ([document.documentElement, body].some(concealsText)) return false
+
+  // Preserve the browser's own text layout while excluding fully concealed subtrees.
+  const concealed = new Set<Element>()
   const mixed = new Set<Element>()
   for (const element of body.querySelectorAll('*')) {
-    if (getComputedStyle(element).opacity !== '0' || !element.getClientRects().length) continue
+    if (!concealsText(element) || !element.getClientRects().length) continue
     const text = element instanceof HTMLElement ? element.innerText : element.textContent
     if (!text?.trim()) continue
-    transparent.add(element)
+    concealed.add(element)
     for (let p = element.parentElement; p && !mixed.has(p); p = p.parentElement) mixed.add(p)
   }
-  if (!transparent.size) return true
+  if (!concealed.size) return true
 
-  // Keep native whitespace for matching. Ignore layout whitespace only to locate the
-  // transparent characters within that same native string.
+  // Ignore layout whitespace only to locate concealed characters within the
+  // browser's native rendered text.
   const compact = (value: string): string => value.replace(/[ \t\r\n\f]/g, '')
   const hidden: Array<[number, number]> = []
   let characters = ''
@@ -94,7 +130,8 @@ function containsRenderedText(expected: string): boolean {
   const read = (element: Element): void => {
     const style = getComputedStyle(element)
     if (style.display === 'none' || style.contentVisibility === 'hidden') return
-    if (transparent.has(element)) {
+    if (style.display !== 'contents' && !element.getClientRects().length) return
+    if (concealed.has(element)) {
       const from = characters.length
       characters += compact(element instanceof HTMLElement ? element.innerText : element.textContent ?? '')
       hidden.push([from, characters.length])
