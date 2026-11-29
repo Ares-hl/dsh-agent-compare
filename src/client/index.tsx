@@ -825,7 +825,7 @@ function WhyLink({ pick }: { pick: Label }): React.ReactElement {
   }}>{t("为什么选 {0}？", { 0: pick })}</button>
 }
 /** After a pick, queue the user's reasons alongside the result for their conversation. */
-function PickReasons({ run, busy, act }: { run: Run; busy: boolean; act: Act }): React.ReactElement | null {
+function PickReasons({ run, busy, act, settledSaves }: { run: Run; busy: boolean; act: Act; settledSaves: number }): React.ReactElement | null {
   const pick = run.choice?.pick
   const order = PICK_REASONS.map(reason => reason.id)
   const canonical = (list: readonly PickReason[]): PickReason[] => order.filter(id => list.includes(id))
@@ -844,7 +844,8 @@ function PickReasons({ run, busy, act }: { run: Run; busy: boolean; act: Act }):
     if (!wanted) return
     if (key(wanted) === key({ reasons: saved, note: savedNote })) { setWanted(undefined); tried.current = ''; return }
     if (busy) return
-    // Discard a refused optimistic edit. A new click may send the same choice again.
+    // A fast reply may settle inside one render, without a visible busy transition.
+    // Roll back the attempted edit after settlement so the user can try it again.
     if (tried.current === key(wanted)) {
       tried.current = ''
       setWanted(undefined)
@@ -852,7 +853,7 @@ function PickReasons({ run, busy, act }: { run: Run; busy: boolean; act: Act }):
     }
     const timer = setTimeout(() => { tried.current = key(wanted); act('explain', { pick, reasons: wanted.reasons, note: wanted.note }) }, 450)
     return () => clearTimeout(timer)
-  }, [wanted, busy, saved.join(','), savedNote])
+  }, [wanted, busy, saved.join(','), savedNote, settledSaves])
   if (!pick || pick === 'none') return null
   const toggle = (id: PickReason): void => setWanted({ reasons: canonical(shown.reasons.includes(id) ? shown.reasons.filter(reason => reason !== id) : [...shown.reasons, id]), note: shown.note })
   const commit = (): void => { const note = clean(draft); if (note !== shown.note) setWanted({ reasons: shown.reasons, note }) }
@@ -995,6 +996,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   const [readErr, setReadErr] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<string>()
+  const [settledExplanations, setSettledExplanations] = useState(0)
   const [copyBusy, setCopyBusy] = useState(false)
   const [cancelBusy, setCancelBusy] = useState(false)
   const cancellation = useRef({ version: 0, pending: false })
@@ -1106,7 +1108,14 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
     reads.current.version++; reads.current.controller?.abort()
     const current = (): boolean => mounted.current && activeId.current === targetId && action.current.version === version
     const failed = (error: Error): void => { if (current()) failure(error, method, extra) }
-    const finished = (): void => { if (current()) { action.current.pending = false; setBusy(false); setPending(undefined); void refresh(true) } }
+    const finished = (): void => {
+      if (!current()) return
+      action.current.pending = false
+      setBusy(false)
+      setPending(undefined)
+      if (method === 'explain') setSettledExplanations(count => count + 1)
+      void refresh(true)
+    }
     setBusy(true)
     setPending(method)
     if (method==='adopt') ownAdoption.current=runId
@@ -1223,7 +1232,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
           ? (layout === 'side' ? <ExcludedCard key={c.label} c={c} onRestore={() => restore(c.label)} /> : null)
           : <CandidateCard key={c.label} run={run} c={c} revealed={revealed} picked={revealed && run.choice?.pick === c.label} busy={blocked} act={act} device={device} compact={compact === true} hidden={layout !== 'side' && layout !== c.label} dense={layout === 'side' && (judging ? shown.length : run.candidates.length) > 2} {...(canExclude ? { onExclude: () => exclude(c.label) } : {})} />)}
       </div>
-      {run.choice !== undefined && run.choice.pick !== 'none' && run.control?.allowed !== false && run.state !== 'recovery' && <PickReasons key={`${runId}:${run.choice.pick}`} run={run} busy={blocked} act={act} />}
+      {run.choice !== undefined && run.choice.pick !== 'none' && run.control?.allowed !== false && run.state !== 'recovery' && <PickReasons key={`${runId}:${run.choice.pick}`} run={run} busy={blocked} act={act} settledSaves={settledExplanations} />}
       {/* Secondary facts follow the applications: what went in from the main conversation and whether the result came back. */}
       <ConversationLink run={run} />
       <Banners run={run} recordOnly />
