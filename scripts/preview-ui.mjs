@@ -226,6 +226,8 @@ window.fetch = async (url, init) => {
   }
   if (m[1] === 'version') return new Response(JSON.stringify(${JSON.stringify(error)}==='old-backend'?{ok:false,error:'unknown method version'}:{ok:true,value:{pluginVersion:${JSON.stringify(error)}==='stale-backend'?'3.0.0':${JSON.stringify(error)}==='previous-backend'?'3.3.1':${JSON.stringify(packageVersion)}}}),{status:${JSON.stringify(error)}==='old-backend'?404:200,headers:{'content-type':'application/json'}});
   if (m[1] === ${JSON.stringify(error)}) return new Response(JSON.stringify({ok:false,error:'请求失败，请重试'}),{status:503});
+  if (m[1] === 'setup' && ${JSON.stringify(error === 'setup-malformed')}) return Response.json({ok:true,value:{current:undefined}});
+  if (m[1] === 'models' && ${JSON.stringify(error === 'models-malformed')}) return Response.json({ok:true,value:{models:[null]}});
   if (m[1] === 'setup' && ${JSON.stringify(error === 'setup-slow')}) await new Promise(resolve=>setTimeout(resolve,5000));
   if (m[1] === 'shot') {
     const plan = window.__shotPlans.shift() ?? {};

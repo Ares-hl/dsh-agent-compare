@@ -12,6 +12,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CSS } from './styles.js'
 import { readApiResponse } from './api-response.js'
+import { modelListResponse, setupResponse } from './setup-response.js'
 import type { Route, Setup, Cand, Run, CopyPlan, ListResult, ModelItem } from './model.js'
 import { PIPELINE, STAGE_TEXT, ERROR_STAGE, STATE_TEXT, ACTIVE, LIVE_POLL, REVEALED, fmt, elapsed, busyStage, routeText, when, StagePill, Track, Checks, Verdict } from './candidate-evidence.js'
 import { t, currentLocale, localeSnapshot, subscribeLocale } from './i18n.js'
@@ -179,7 +180,7 @@ async function executeComparison(sessionId: string, task: string, example = fals
   await mode.pending
   const support = clientSupport(sessionId)
   if (!support.canExecute || (!example && !support.ok)) return { kind: 'error', text: clientSupportMessage(sessionId) ?? t("会话命令执行接口不可用，请检查 DSH 版本。") }
-  const setup = await call<Setup>('setup', { sessionId })
+  const setup = setupResponse(await call('setup', { sessionId }))
   if (setup.capabilities?.ok === false) return { kind: 'error', text: t("当前 DSH ") + (setup.dshVersion ?? t("（版本未知）")) + t(" 缺少比较所需接口：") + setup.capabilities.missing.join('、') + t("。请升级或回退至已验证的版本；草稿保留。") }
   if (!example && setup.project?.supported === false) return { kind: 'error', text: t("当前项目不受支持：") + (setup.project.reason ?? t("这个项目暂时无法比较。")) + t(" 草稿保留，也可以试跑内置示例。") }
   const remote = clientCtx?.remote?.commands
@@ -487,7 +488,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     setLoading(true)
     setModelError(undefined)
     try {
-      const { models } = await call<{ models: ModelItem[] }>('models', { sessionId }, request.signal)
+      const models = modelListResponse(await call('models', { sessionId }, request.signal))
       if (!request.signal.aborted) setModels(models)
     } catch (error) {
       if (!request.signal.aborted) setModelError((error as Error).message)
@@ -505,7 +506,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     const refresh = (): void => {
       if (document.visibilityState === 'hidden') return
       const version = ++request
-      call<Setup>('setup', { sessionId }).then(value => { if (active && version >= applied) { applied = version; setSetup(value); setSetupError(undefined) } }, (error: Error) => { if (active && version >= applied) { applied = version; setSetup(undefined); setSetupError(error.message) } })
+      call('setup', { sessionId }).then(setupResponse).then(value => { if (active && version >= applied) { applied = version; setSetup(value); setSetupError(undefined) } }, (error: Error) => { if (active && version >= applied) { applied = version; setSetup(undefined); setSetupError(error.message) } })
     }
     refresh()
     const timer = mode.collapsed ? undefined : setInterval(refresh, 10000)
@@ -567,7 +568,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       <BlindControl blind={blind} disabled={busy || !mode.loaded} onChange={value => saveMode(sessionId, { ...p, blind: value })} />
     </div>
     {p.mode === 'cross-model' && <div className="ac-models" role="group" aria-label={t("各版模型")}>{slots.map((slot, i) => <label key={i}><span className="ac-style-badge" aria-hidden="true">{blind ? i + 1 : LABELS[i]}</span><select aria-label={t("第 {0} 个模型", { 0: i + 1 })} disabled={loading || busy} value={slot.model ? `${slot.provider}/${slot.model}` : ''} onChange={e => { const item = models.find(m => `${m.provider}/${m.id}` === e.target.value); const next = slots.map((value, at) => at === i ? (item ? { provider: item.provider, model: item.id } : {}) : value); saveMode(sessionId, { ...p, versions, models: next }) }}><option value="">{t("选择已配置的模型")}</option>{models.map(m => <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`} disabled={slots.some((other, at) => at !== i && other.provider === m.provider && other.model === m.id)}>{m.name} · {m.providerName}</option>)}</select></label>)}
-      {loading ? <span className="ac-meta" role="status">{t("正在读取模型…")}</span> : modelError ? <span className="ac-meta" role="alert">{modelError} <button className="ac-text-btn" onClick={() => { void loadModels() }}>{t("重试模型列表")}</button></span> : models.length < versions ? <span className="ac-meta">{t("当前可读取的模型不足 {0} 个，可减少版本数，或使用同一模型的不同风格。", { 0: versions })}</span> : null}</div>}
+      {loading ? <span className="ac-meta" role="status">{t("正在读取模型…")}</span> : modelError ? <span className="ac-meta" role="alert"><Diagnostic text={modelError} /> <button className="ac-text-btn" onClick={() => { void loadModels() }}>{t("重试模型列表")}</button></span> : models.length < versions ? <span className="ac-meta">{t("当前可读取的模型不足 {0} 个，可减少版本数，或使用同一模型的不同风格。", { 0: versions })}</span> : null}</div>}
     <div className="ac-meta ac-settings-facts">
       {p.mode === 'same-model' && <span>{t("当前模型：")}{routeText(setup?.current) || (setup ? t("请先在输入框右下角选择模型") : setupError ? t("暂时读不到模型") : t("正在读取…"))}</span>}
       {setup?.project?.path ? <ProjectDirectory path={setup.project.path} /> : null}

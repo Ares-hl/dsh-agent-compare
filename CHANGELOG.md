@@ -6,6 +6,7 @@
 - When an empty host response or a proxy error arrives, show a readable response in Chinese or English and provide a clear way to retry. A failed model lookup ends its loading status.
 - Apply the newest model list after a comparison mode change. Late results and errors from cancelled requests stay separate from the current choices.
 - Keep the draft and offer a retry when saved settings are unreadable or incomplete. Show editable controls after reading valid settings.
+- Recover from incomplete project and model responses without losing the DSH composer.
 - Browser checks reject text in fully clipped, collapsed or scaled-away boxes and retain text that is still visible.
 - Show saved, undone and needs-attention outcomes directly in history. Use the singular for one comparison in English.
 - Retry a failed file read in place and keep the copy action bound to the selected file.

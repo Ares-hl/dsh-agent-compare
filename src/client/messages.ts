@@ -217,6 +217,8 @@ export const messages: Readonly<Record<string, string>> = {
   "选择已配置的模型": "Select a configured model",
   "正在读取模型…": "Loading models…",
   "重试模型列表": "Retry model list",
+  "宿主返回的模型与项目信息不完整。": "DSH returned incomplete model and project information.",
+  "宿主返回的模型列表不完整。": "DSH returned an incomplete model list.",
   "当前可读取的模型不足两个，可先使用同一模型的不同风格。": "Fewer than two models are available. Start with one model and different styles.",
   "当前模型：": "Current model: ",
   "请先在输入框右下角选择模型": "Select a model at the bottom right of the composer first.",
