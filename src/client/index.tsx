@@ -1313,10 +1313,12 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
   const dates = new Intl.DateTimeFormat(currentLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
   const dateLabel = (time: number): string => time > 0 ? dates.format(time) : t("时间未知")
   const meta = data?.history, outdated = data !== undefined && meta?.version !== 1
+  const recordCount = meta?.total === 1 ? t("1 条") : meta ? String(meta.total) + t(" 条") : ''
+  const comparisonNoun = meta?.total === 1 && currentLocale() === 'en' ? 'comparison' : t("次比较")
   const rows = [...(data?.runs ?? []), ...(data?.legacy ?? [])].sort((a, b) => b.createdAt - a.createdAt || (a.runId === b.runId ? 0 : a.runId < b.runId ? 1 : -1))
   return (
     <section ref={region} className="ac-history" aria-label={t("比较记录列表")} aria-busy={busy} tabIndex={-1}>
-      {meta && <div className="ac-history-totals"><span><b>{meta.total}</b>{t("次比较")}</span>{!!meta.unavailable && <span><b>{meta.unavailable}</b>{t("需处理")}</span>}</div>}
+      {meta && <div className="ac-history-totals"><span><b>{meta.total}</b>{comparisonNoun}</span>{!!meta.unavailable && <span><b>{meta.unavailable}</b>{t("需处理")}</span>}</div>}
       <div className="ac-history-controls">
         <label>{t("记录范围")}<select aria-label={t("记录范围")} value={scope} disabled={outdated} onChange={event => onScope(event.target.value as 'all' | 'session')}><option value="all">{t("全部对话")}</option><option value="session">{t("当前对话")}</option></select></label>
         <form className="ac-history-search" role="search" onSubmit={event => { event.preventDefault(); onSearch(draft) }}>
@@ -1326,7 +1328,7 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
         </form>
       </div>
       {problemSupported && <label className="ac-history-issue-filter"><input type="checkbox" role="switch" checked={onlyUnavailable} onChange={event => onUnavailable(event.target.checked)} />{t("只看需处理")}</label>}
-      <div className="ac-history-status" role="status">{busy ? <><span className="ac-spin" />{t("正在读取记录…")}</> : failed ? t("记录读取失败，原始文件仍保留。") : meta ? t("{0} · {1} 条{2}", { 0: scope === 'all' ? t("全部对话") : t("当前对话"), 1: meta.total, 2: meta.query ? t(" · 搜索“{0}”", { 0: meta.query }) : '' }) : t("已读取当前服务端提供的记录")}</div>
+      <div className="ac-history-status" role="status">{busy ? <><span className="ac-spin" />{t("正在读取记录…")}</> : failed ? t("记录读取失败，原始文件仍保留。") : meta ? t("{0} · {1}{2}", { 0: scope === 'all' ? t("全部对话") : t("当前对话"), 1: recordCount, 2: meta.query ? t(" · 搜索“{0}”", { 0: meta.query }) : '' }) : t("已读取当前服务端提供的记录")}</div>
       {outdated && <div className="ac-feedback" role="alert">{t("服务端尚未更新。请重启 DSH 后使用全部对话、搜索与翻页；以下仍是旧服务端返回的记录。")}</div>}
       {!!meta?.unavailable && <div className="ac-feedback" role="alert">{t("有 ")}{meta.unavailable}{t(" 条记录无法安全载入。这些记录保持只读，原始文件已保留；可打开“只看需处理”查看原因。")}</div>}
       {busy && !rows.length && <div className="ac-history-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><i key={i}/>)}</div>}
@@ -1356,7 +1358,7 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
           <span className="ac-meta">{r.choice?.pick && r.choice.pick !== 'none' ? t("选了 {0} · ", { 0: r.choice.pick }) : ''}{when(r.createdAt)}</span>
         </button>
       )}</React.Fragment>})}
-      {meta && meta.total > 0 && <nav className="ac-history-pages" aria-label={t("记录翻页")}><span>{meta.offset + 1}–{Math.min(meta.offset + meta.limit, meta.total)} / {meta.total}{t(" 条")}</span><div className="ac-row"><button className="ac-btn" disabled={busy || meta.offset === 0} onClick={() => { region.current?.focus(); region.current?.scrollIntoView({ block: 'start' }); onPage(Math.max(0, meta.offset - meta.limit)) }}>{t("上一页")}</button><button className="ac-btn" disabled={busy || !meta.hasNext} onClick={() => { region.current?.focus(); region.current?.scrollIntoView({ block: 'start' }); onPage(meta.offset + meta.limit) }}>{t("下一页")}</button></div></nav>}
+      {meta && meta.total > 0 && <nav className="ac-history-pages" aria-label={t("记录翻页")}><span>{meta.offset + 1}–{Math.min(meta.offset + meta.limit, meta.total)} / {recordCount}</span><div className="ac-row"><button className="ac-btn" disabled={busy || meta.offset === 0} onClick={() => { region.current?.focus(); region.current?.scrollIntoView({ block: 'start' }); onPage(Math.max(0, meta.offset - meta.limit)) }}>{t("上一页")}</button><button className="ac-btn" disabled={busy || !meta.hasNext} onClick={() => { region.current?.focus(); region.current?.scrollIntoView({ block: 'start' }); onPage(meta.offset + meta.limit) }}>{t("下一页")}</button></div></nav>}
     </section>
   )
 }
