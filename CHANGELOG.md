@@ -9,6 +9,7 @@
 - Browser checks reject text in fully clipped, collapsed or scaled-away boxes and retain text that is still visible.
 - Show saved, undone and needs-attention outcomes directly in history. Use the singular for one comparison in English.
 - Retry a failed file read in place and keep the copy action bound to the selected file.
+- Keep the full adoption action readable on narrow Chinese layouts.
 - Identify a Windows host workspace permission failure and offer verification of the retained candidate after the environment is corrected.
 
 ## 3.4.1

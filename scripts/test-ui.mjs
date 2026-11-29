@@ -597,6 +597,19 @@ try {
   await page.getByRole('button', { name: '选 A', exact: true }).click()
   await page.getByRole('button', { name: '审查并采用 A' }).waitFor()
   check((await requests('adopt')).length === 0, 'choosing a candidate must not adopt it')
+  const revealedViewport = page.viewportSize()
+  await page.setViewportSize({ width: 390, height: 844 })
+  const adoptAction = page.getByRole('button', { name: '审查并采用 A', exact: true })
+  check(await adoptAction.evaluate(async button => {
+    await document.fonts.ready
+    const box = button.getBoundingClientRect()
+    const label = document.createRange()
+    label.selectNodeContents(button)
+    const fragments = [...label.getClientRects()].filter(frag => frag.width > 0 && frag.height > 0)
+    return fragments.length > 0 && box.bottom <= innerHeight && box.height >= 40 &&
+      fragments.every(frag => frag.left >= box.left + 2 && frag.right <= box.right - 2)
+  }), 'the complete adoption label must fit inside its first-screen button at 390 pixels')
+  await page.setViewportSize(revealedViewport)
   await page.getByText('查看 A 的代码改动', { exact: true }).click()
   await page.getByRole('region', { name: '候选 A', exact: true }).locator('pre').waitFor()
   check((await requests('patch')).length === 1, 'source changes must be reviewable')
