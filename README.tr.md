@@ -99,7 +99,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.5.1.tgz
 ```
 
 </details>
@@ -437,6 +437,8 @@ Bkz. [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-c
 <a id="whats-new"></a>
 
 ## Yenilikler
+
+**3.5.1** · Sunucu boş yanıt veya hata sayfası döndürdüğünde karşılaştırma paneli nasıl devam edeceğinizi gösterir. Karşılaştırma modunu hızlıca değiştirdiğinizde geciken model listeleri ve hatalar son seçiminizi etkilemez.
 
 **3.4.1** · Karşılaştırmaları ilk klasör adıyla veya projenin tam yoluyla bulun. Uzun yollar yazma alanının üzerinde tek satırda gösterilir. Kopyalamak için yolu açabilirsiniz. Seçtiğiniz bir mesaj değiştirilir veya silinirse göndermeden önce yeniden seçin. Uzun alıntıların başı ve sonu korunur. Dosyalar arasında geçiş yaparken yalnızca seçili dosya görünür. Yanıtları ve kod bloklarını karşılaştırma penceresinden kopyalayabilirsiniz.
 

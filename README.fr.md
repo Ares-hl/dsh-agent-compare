@@ -100,7 +100,7 @@ npm pack
 Cette commande installe l’archive dans le profil Web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.5.1.tgz
 ```
 
 </details>
@@ -266,6 +266,8 @@ La [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/
 <a id="whats-new"></a>
 
 ## Nouveautés par version
+
+**3.5.1** · Si l’hôte renvoie une réponse vide ou une page d’erreur, le panneau de comparaison indique comment reprendre. Lorsque vous changez rapidement de mode, une réponse tardive ne remplace plus la liste de modèles à jour.
 
 **3.4.1** · Retrouvez une comparaison par son dossier d’origine ou par le chemin complet du projet. Les chemins longs tiennent sur une ligne et se déplient pour être copiés. Si un message sélectionné change ou disparaît, vous pouvez refaire votre sélection avant l’envoi. Les extraits longs conservent le début et la fin. Le contenu affiché suit le fichier sélectionné. Vous pouvez copier les réponses et les blocs de code depuis la fenêtre de comparaison.
 

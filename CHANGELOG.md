@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.5.1
+
+- Keep the comparison route compatible with DSH connection services that only expose the current admission method. The existing checks still determine whether a request can proceed.
+- When an empty host response or a proxy error arrives, show a readable response in Chinese or English and provide a clear way to retry. A failed model lookup ends its loading status.
+- Apply the newest model list after a comparison mode change. Late results and errors from cancelled requests stay separate from the current choices.
+
 ## 3.4.1
 
 - Read the complete guide in Turkish. The new translation is packaged and verified alongside the other guides. Thanks to @Burakceliks for the translation.

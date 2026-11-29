@@ -100,7 +100,7 @@ npm pack
 Der Befehl installiert das Archiv im Web-Profil `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.5.1.tgz
 ```
 
 </details>
@@ -266,6 +266,8 @@ Die [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions
 <a id="whats-new"></a>
 
 ## Neuerungen nach Version
+
+**3.5.1** · Wenn der Host leer antwortet oder eine Fehlerseite sendet, erklärt die Vergleichsansicht, wie es weitergeht. Beim schnellen Wechsel des Modus bleiben die aktuelle Modellliste und Auswahl erhalten.
 
 **3.4.1** · Sie finden Vergleiche über den ursprünglichen Ordnernamen oder den vollständigen Projektpfad. Lange Pfade lassen sich zum Kopieren aufklappen. Wurde eine ausgewählte Nachricht geändert oder entfernt, können Sie Ihre Auswahl vor dem Senden anpassen. Bei langen Nachrichten bleiben Anfang und Ende erhalten. Beim Dateiwechsel sehen Sie den Inhalt der ausgewählten Datei. Antworten und Codeblöcke lassen sich direkt im Vergleichsfenster kopieren.
 
