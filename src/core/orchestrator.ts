@@ -318,8 +318,17 @@ export class Comparer {
     if (!r || this.closing) return r
     const pending = this.owners.get(runId)
     if (pending) {
-      try { await pending; return this.get(runId) }
-      catch (error) { if (error instanceof BusyError) return this.get(runId); throw error }
+      try {
+        await pending
+        const lr = this.live.get(runId)
+        if (lr && [...lr.previews.values()].some(preview => !preview.running)) {
+          return await this.operation(() => this.serial(runId, async () => {
+            if (this.live.get(runId) === lr) await this.forgetExitedPreviews(lr)
+            return this.get(runId)
+          }), runId)
+        }
+        return this.get(runId)
+      } catch (error) { if (error instanceof BusyError) return this.get(runId); throw error }
     }
     if (r.coordination !== RUN_COORDINATION || !needsRecovery(r)) return r
     try { return await this.operation(() => this.get(runId), runId) }
@@ -916,6 +925,27 @@ export class Comparer {
     }
   }
 
+  /** Remove only previews we launched and have observed exit. The saved checks and copy remain usable. */
+  private async forgetExitedPreviews(lr: LiveRun): Promise<void> {
+    const exited = [...lr.previews].filter(([, preview]) => !preview.running)
+    const removed: Array<{ candidate: Candidate; info: PreviewInfo }> = []
+    for (const [label, preview] of exited) {
+      const candidate = lr.record.candidates.find(value => value.label === label)
+      const info = candidate?.preview
+      if (!candidate || info?.pid !== preview.pid || info.url !== preview.url) continue
+      removed.push({ candidate, info })
+      delete candidate.preview
+    }
+    if (removed.length) {
+      try { await this.save(lr.record) }
+      catch (error) {
+        for (const { candidate, info } of removed) candidate.preview = info
+        throw error
+      }
+    }
+    for (const [label] of exited) lr.previews.delete(label)
+  }
+
   private async stopPreview(lr: LiveRun | undefined, key: string): Promise<void> {
     const p = lr?.previews.get(key)
     if (p) {
@@ -997,6 +1027,7 @@ export class Comparer {
       this.live.set(runId, lr)
       const c = lr.record.candidates.find((x) => x.label === label)
       if (c === undefined || c.stage !== 'ready') throw new Error('只有已完成验收的候选可以重新打开预览')
+      await this.forgetExitedPreviews(lr)
       if (lr.previews.has(label) && c.preview !== undefined) return lr.record
       if (c.dir === undefined || !existsSync(c.dir)) throw new Error('这个候选的副本已经清理，只能查看截图')
       if (!c.ownerToken) throw new Error('候选缺少副本归属凭据，拒绝重新打开预览')

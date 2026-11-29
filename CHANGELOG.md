@@ -11,6 +11,7 @@
 - Show saved, undone and needs-attention outcomes directly in history. Use the singular for one comparison in English.
 - Retry a failed file read in place and keep the copy action bound to the selected file.
 - Keep the full adoption action readable on narrow Chinese layouts.
+- Reopen an exited preview from its saved candidate without starting the comparison again or stopping the other preview.
 - Let users retry the same reason after a failed save without creating background retries.
 - Identify a Windows host workspace permission failure and offer verification of the retained candidate after the environment is corrected.
 

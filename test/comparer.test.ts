@@ -11,7 +11,7 @@ import { Comparer, type AgentRunner, type AgentRunRequest, type ComparerOptions 
 import { RunStore, StaleRecordError } from '../src/core/run-store.ts'
 import { git, registeredWorktrees, withRepositoryWrite } from '../src/core/git.ts'
 import { fetchPreview } from '../src/core/preview-url.ts'
-import { commandHasMarkers, observeProcess, ownsProcess, type ProcessObservation } from '../src/core/proc.ts'
+import { commandHasMarkers, killTree, observeProcess, ownsProcess, waitGone, type ProcessObservation } from '../src/core/proc.ts'
 import { fixtureRepo, prepareFixtureProcess, tmp } from './fixture.ts'
 
 type Edit = (dir: string, req: AgentRunRequest) => Promise<void>
@@ -372,7 +372,21 @@ describe.concurrent('adoption', () => {
       const diagnostic = JSON.stringify({ pid: p.pid, markers, observations })
       expect(observed, diagnostic).toMatchObject({ state: 'observed' })
       if (observed.state === 'observed') expect(commandHasMarkers(observed.commandLine, markers), diagnostic).toBe(true)
+      const neighbor = (await after.reopenPreview(runId, 'B')).candidates[1]!.preview!
+      expect(p.pid).not.toBe(process.pid)
+      await killTree(p.pid)
+      expect(await waitGone(p.pid)).toBe(true)
+      const afterExit = await after.observe(runId)
+      expect(afterExit?.candidates[0]).toMatchObject({ stage: 'ready' })
+      expect(afterExit?.candidates[0]!.preview).toBeUndefined()
+      expect((await store.load(runId))?.candidates[0]!.preview).toBeUndefined()
+      expect(afterExit?.candidates[1]!.preview).toEqual(neighbor)
+      expect(await (await fetchPreview(neighbor.url)).text()).toContain('shop B')
+      const restored = (await after.reopenPreview(runId, 'A')).candidates[0]!.preview!
+      expect(restored.url).not.toBe(p.url)
+      expect(await (await fetchPreview(restored.url)).text()).toContain('shop A')
       await after.cleanup(runId)
+      await expect(fetchPreview(restored.url, { signal: AbortSignal.timeout(1000) })).rejects.toThrow()
       cleanupFinished = true
       // Concurrent commands can reuse an exited PID. Check the preview's identity,
       // endpoint, retained record and owned copy after cleanup.

@@ -180,6 +180,8 @@ export declare class Comparer {
      * every differing path. Called when each candidate finishes generating.
      */
     private noteOutsideChanges;
+    /** Remove only previews we launched and have observed exit. The saved checks and copy remain usable. */
+    private forgetExitedPreviews;
     private stopPreview;
     /** Stop one candidate or the whole run. Shows "stopping" until each candidate has actually settled. */
     cancel(runId: string, label?: CandidateLabel): Promise<RunRecord | undefined>;
