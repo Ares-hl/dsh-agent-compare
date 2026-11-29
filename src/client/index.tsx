@@ -462,11 +462,24 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const [error, setError] = useState<string>()
   const state = inputSnapshot(sessionId)
   const enabled = p.enabled || state?.claim?.name === 'ab'
+  const modelRequest = useRef<AbortController | undefined>(undefined)
   const loadModels = useCallback(async () => {
-    setLoading(true); setModelError(undefined)
-    try { setModels((await call<{ models: ModelItem[] }>('models', { sessionId })).models) }
-    catch (e) { setModelError((e as Error).message) }
-    finally { setLoading(false) }
+    modelRequest.current?.abort()
+    const request = new AbortController()
+    modelRequest.current = request
+    setLoading(true)
+    setModelError(undefined)
+    try {
+      const { models } = await call<{ models: ModelItem[] }>('models', { sessionId }, request.signal)
+      if (!request.signal.aborted) setModels(models)
+    } catch (error) {
+      if (!request.signal.aborted) setModelError((error as Error).message)
+    } finally {
+      if (modelRequest.current === request) {
+        modelRequest.current = undefined
+        setLoading(false)
+      }
+    }
   }, [sessionId])
   useEffect(() => {
     if (!enabled) return
@@ -481,7 +494,14 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     const timer = mode.collapsed ? undefined : setInterval(refresh, 10000)
     return () => { active = false; clearInterval(timer) }
   }, [enabled, mode.collapsed, session, sessionId, setupRetry])
-  useEffect(() => { if (enabled && p.mode === 'cross-model') void loadModels() }, [enabled, p.mode, loadModels])
+  useEffect(() => {
+    if (!enabled || p.mode !== 'cross-model') return
+    void loadModels()
+    return () => {
+      modelRequest.current?.abort()
+      modelRequest.current = undefined
+    }
+  }, [enabled, p.mode, loadModels])
   useEffect(() => {
     if (!p.enabled || !mode.loaded || !state || !clientSupport(sessionId).ok || !['plain', 'claimed'].includes(state.phase)) return
     if (!state.claim || (state.claim.name === 'ab' && !registeredShells.has(inputShell(sessionId)!))) {

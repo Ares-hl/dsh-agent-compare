@@ -189,6 +189,26 @@ try {
   const resolvedMode = await crossModel.boundingBox()
   await page.mouse.up()
   check(resolvedMode !== null && Math.abs(resolvedMode.y + resolvedMode.height / 2 - pressedMode.y - pressedMode.height / 2) <= 1, 'loading the context disclosure must not move the mode control during a click')
+  // Model discovery may finish after the user changes comparison modes again.
+  const sameModel = page.getByRole('button', { name: '同一模型 · 不同风格', exact: true })
+  await sameModel.click()
+  await page.locator('.ac-models').waitFor({ state: 'hidden' })
+  await page.evaluate(() => window.__sessionPlans.push({
+    method: 'models', sessionId: 's1', hold: true,
+    value: { models: [{ provider: 'previous', id: 'unused', name: 'Earlier request', providerName: 'Earlier provider' }] },
+  }))
+  await crossModel.click()
+  await page.waitForFunction(() => typeof window.__resumePlannedResponse === 'function')
+  await sameModel.click()
+  await page.locator('.ac-models').waitFor({ state: 'hidden' })
+  await crossModel.click()
+  await page.waitForFunction(() => !!document.querySelector('.ac-models select option[value="deepseek/deepseek-chat"]') && !document.querySelector('.ac-models select').disabled)
+  await page.evaluate(async () => {
+    window.__resumePlannedResponse()
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  check(await page.locator('.ac-models select option[value="deepseek/deepseek-chat"]').count() === 2, 'changing comparison modes must retain the latest list after an earlier model request finishes')
+  check(await page.locator('.ac-models select option[value="previous/unused"]').count() === 0, 'a superseded model response must not add options to the active selection')
   const selectors = page.locator('.ac-models select')
   await selectors.nth(0).selectOption('deepseek/deepseek-chat')
   await page.waitForFunction(() => document.querySelectorAll('.ac-models select')[1]?.querySelector('option[value="deepseek/deepseek-chat"]')?.disabled)
