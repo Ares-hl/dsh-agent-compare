@@ -27,6 +27,12 @@ const server = createServer((request, response) => {
     <p style="clip-path:inset(10%)">Partly clipped visible title</p>
     <div style="position:relative;height:0;overflow:hidden"><p>Zero-height panel text</p></div>
     <p style="transform:scale(0)">Zero-scale paragraph</p>
+    <div style="height:0;overflow:hidden">Collapsed static accordion</div>
+    <div style="width:0;overflow:clip;white-space:nowrap">Static horizontal clip</div>
+    <p style="clip-path:circle(0px at center)">Collapsed circular clip</p>
+    <p style="clip-path:ellipse(30px 0% at center)">Collapsed elliptical clip</p>
+    <div style="height:0;overflow:hidden"><p style="position:absolute;top:450px">Absolute visible outside overflow</p></div>
+    <div style="position:relative;height:0;overflow:hidden"><p style="position:fixed;top:510px">Fixed visible outside overflow</p></div>
     <p><span style="position:relative;overflow:hidden">Readable inline fragment</span></p>
     <button id="save">Save</button><p id="status" role="status"></p>
     <script>
@@ -66,10 +72,19 @@ try {
     { expectText: 'Zero-scale paragraph' },
     { expectText: 'Partly clipped visible title' },
     { expectText: 'Readable inline fragment' },
+    { expectText: 'Collapsed static accordion' },
+    { expectText: 'Static horizontal clip' },
+    { expectText: 'Collapsed circular clip' },
+    { expectText: 'Collapsed elliptical clip' },
+    { expectText: 'Absolute visible outside overflow' },
+    { expectText: 'Fixed visible outside overflow' },
   ])
   assert.equal(clipped.outcome, 'failed')
   assert.ok(!clipped.reason.includes('Inline bridge inside contents'))
-  assert.deepEqual(clipped.steps.map(step => step.ok), [false, false, false, false, true, true])
+  assert.deepEqual(clipped.steps.map(step => step.ok), [
+    false, false, false, false, true, true,
+    false, false, false, false, true, true,
+  ])
   console.log('Rendered text verified across delayed actions, concealed boxes and duplicate messages.')
 } finally {
   server.closeAllConnections()

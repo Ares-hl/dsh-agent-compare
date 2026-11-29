@@ -86,6 +86,10 @@ function containsRenderedText(expected: string): boolean {
     // Recognize zero-area inline clips without treating partly visible boxes
     // or content reached by ordinary scrolling as hidden.
     const transformed = style.transform !== 'none' || (!!style.scale && style.scale !== 'none')
+    const circularRadius = /^circle\(([^)\s]+)/.exec(style.clipPath)?.[1]
+    const ellipseRadii = /^ellipse\(([^)\s]+)\s+([^)\s]+)/.exec(style.clipPath)
+    const zero = (radius?: string): boolean => radius === '0px' || radius === '0%' || radius === '0'
+    if (zero(circularRadius) || zero(ellipseRadii?.[1]) || zero(ellipseRadii?.[2])) return true
     const inset = /^inset\(([^()]+)\)$/.exec(style.clipPath)?.[1]?.split(/\s+round\s+/)[0]?.trim()
     if (inset || transformed) {
       const { width, height } = element.getBoundingClientRect()
@@ -103,8 +107,17 @@ function containsRenderedText(expected: string): boolean {
       }
     }
     const clips = (overflow: string): boolean => overflow === 'hidden' || overflow === 'clip'
-    return style.position !== 'static' && style.display !== 'inline' &&
+    const collapsed = style.display !== 'inline' &&
       ((clips(style.overflowY) && element.clientHeight === 0) || (clips(style.overflowX) && element.clientWidth === 0))
+    if (!collapsed) return false
+    // Ordinary content cannot appear through a zero-size overflow clip.
+    // A positioned descendant can still paint when its containing block is outside this box.
+    for (const child of element.querySelectorAll('*')) {
+      const position = getComputedStyle(child).position
+      if ((position !== 'absolute' && position !== 'fixed') || !child.getClientRects().length) continue
+      if (!(child instanceof HTMLElement) || !element.contains(child.offsetParent)) return false
+    }
+    return true
   }
 
   if ([document.documentElement, body].some(concealsText)) return false
