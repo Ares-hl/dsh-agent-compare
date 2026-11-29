@@ -99,7 +99,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.3.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
 ```
 
 </details>
@@ -138,7 +138,7 @@ On a phone, choose the mode, number of versions and blind or open comparison. Ch
 
 In short windows, scroll the settings panel while the draft and Send stay in view. In a low landscape window, use Expand settings to change options.
 
-When typing `/ab`, put `--` before a prompt that mentions option names. For example, `/ab --versions 2 -- Explain the --example option` requests two explanations.
+When typing `/ab`, put `--` before a prompt that mentions option names. For example, `/ab --versions 2 -- Explain the --example option` requests two explanations. To preserve the first line’s indentation when pasting code, start it on a new line after `--`.
 
 On a wide screen, select Align pages to bring live previews to the same starting height. Select it again to restore the original layout. Anything typed in a preview stays there.
 
@@ -437,6 +437,8 @@ See [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-co
 <a id="whats-new"></a>
 
 ## What's new
+
+**3.4.1** · Find a comparison using its original folder name or full project path. Long paths take one line above the composer and expand for copying. If a selected message changes or disappears, choose it again before sending. Long excerpts keep both ends. Switching files keeps the selected file in view, and answers and code blocks can be copied directly from the comparison dialog.
 
 **3.3.1** · Programmatic status reads now work when candidate results are still pending. If the composer is busy, the guide keeps your draft in place and lets you retry.
 

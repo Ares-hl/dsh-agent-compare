@@ -64,13 +64,75 @@ interface PwPage {
 
 const STEP_TIMEOUT = 5_000
 
+/** Runs inside the candidate page. Reading the result must preserve selection, focus and scroll. */
+function containsRenderedText(expected: string): boolean {
+  const body = document.body
+  if (!body?.getClientRects().length) return false
+  const rendered = body.innerText
+  if (!rendered.includes(expected)) return false
+  if ([document.documentElement, body].some(el => getComputedStyle(el).opacity === '0')) return false
+
+  // innerText already accounts for layout, line breaks and hidden elements, but includes
+  // content under opacity:0. Split only where a transparent subtree contains rendered text.
+  const transparent = new Set<Element>()
+  const mixed = new Set<Element>()
+  for (const element of body.querySelectorAll('*')) {
+    if (getComputedStyle(element).opacity !== '0' || !element.getClientRects().length) continue
+    const text = element instanceof HTMLElement ? element.innerText : element.textContent
+    if (!text?.trim()) continue
+    transparent.add(element)
+    for (let p = element.parentElement; p && !mixed.has(p); p = p.parentElement) mixed.add(p)
+  }
+  if (!transparent.size) return true
+
+  // Keep native whitespace for matching. Ignore layout whitespace only to locate the
+  // transparent characters within that same native string.
+  const compact = (value: string): string => value.replace(/[ \t\r\n\f]/g, '')
+  const hidden: Array<[number, number]> = []
+  let characters = ''
+  let visibleMatch = false
+  const read = (element: Element): void => {
+    const style = getComputedStyle(element)
+    if (style.display === 'none' || style.contentVisibility === 'hidden') return
+    if (transparent.has(element)) {
+      const from = characters.length
+      characters += compact(element instanceof HTMLElement ? element.innerText : element.textContent ?? '')
+      hidden.push([from, characters.length])
+    } else if (!mixed.has(element) && style.display !== 'contents' && element instanceof HTMLElement) {
+      const text = element.innerText
+      if (text.includes(expected)) visibleMatch = true
+      characters += compact(text)
+    } else {
+      for (const child of element.childNodes) {
+        if (child instanceof Element) read(child)
+        else if (child.nodeType === Node.TEXT_NODE && style.visibility === 'visible') {
+          let value = child.nodeValue ?? ''
+          if (style.textTransform === 'uppercase') value = value.toUpperCase()
+          else if (style.textTransform === 'lowercase') value = value.toLowerCase()
+          else if (style.textTransform === 'capitalize') value = value.replace(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) => space + letter.toUpperCase())
+          characters += compact(value)
+        }
+      }
+    }
+  }
+  read(body)
+  if (visibleMatch) return true
+  if (!expected.length || characters !== compact(rendered)) return false
+  let prior = 0, offset = 0, interval = 0
+  const width = compact(expected).length
+  for (let i = rendered.indexOf(expected); i >= 0; i = rendered.indexOf(expected, i + 1)) {
+    offset += compact(rendered.slice(prior, i)).length
+    prior = i
+    while (interval < hidden.length && hidden[interval]![1] <= offset) interval++
+    if (interval === hidden.length || hidden[interval]![0] >= offset + width) return true
+  }
+  return false
+}
+
 /** Read the rendered text again while the page updates after navigation or an action. */
 async function hasRenderedText(page: PwPage, text: string): Promise<boolean> {
   try {
-    await page.waitForFunction(expected => {
-      const body = document.body
-      return !!body && body.getClientRects().length > 0 && body.innerText.includes(expected)
-    }, text, { timeout: STEP_TIMEOUT, polling: 100 })
+    await page.waitForFunction(containsRenderedText, text, { timeout: STEP_TIMEOUT, polling: 100 })
     return true
   } catch (error) {
     if ((error as Error).name === 'TimeoutError') return false

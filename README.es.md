@@ -100,7 +100,7 @@ npm pack
 Este comando instala el archivo en el perfil web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.3.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
 ```
 
 </details>
@@ -132,7 +132,7 @@ En el móvil, elige el modo, el número de versiones y si la comparación será 
 
 En ventanas bajas puedes desplazarte por los ajustes sin perder de vista el borrador ni el botón de envío. En horizontal, pulsa «Expand settings» para abrir las opciones.
 
-Si tu petición menciona opciones de `/ab`, escribe `--` antes del texto. Por ejemplo, `/ab --versions 2 -- Explica la opción --example` pide dos explicaciones.
+Si tu petición menciona opciones de `/ab`, escribe `--` antes del texto. Por ejemplo, `/ab --versions 2 -- Explica la opción --example` pide dos explicaciones. Para conservar la sangría de la primera línea de código, pégalo en una línea nueva después de `--`.
 
 En una pantalla ancha, pulsa «Align pages» para que las páginas interactivas empiecen a la misma altura. Vuelve a pulsarlo para recuperar la disposición original conservando lo escrito en cada página.
 
@@ -266,6 +266,8 @@ La [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/
 <a id="whats-new"></a>
 
 ## Novedades por versión
+
+**3.4.1** · Busca comparaciones por la carpeta original o la ruta completa del proyecto. Las rutas largas ocupan una sola línea y se pueden desplegar para copiarlas. Si cambia o desaparece un mensaje seleccionado, puedes rehacer la selección antes del envío. Los mensajes largos conservan el principio y el final. Al cambiar de archivo se muestra el contenido seleccionado. Puedes copiar respuestas y bloques de código desde el diálogo de comparación.
 
 **3.3.1** · La consulta de estado funciona aunque haya resultados pendientes. Si el cuadro de mensaje está ocupado, la guía conserva el borrador y permite reintentar.
 

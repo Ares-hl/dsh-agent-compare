@@ -100,7 +100,7 @@ npm pack
 Este comando instala o arquivo no perfil Web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.3.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
 ```
 
 </details>
@@ -132,7 +132,7 @@ No celular, escolha o modo, o número de versões e se a comparação será às 
 
 Em janelas baixas, o painel de configurações tem rolagem própria e mantém o campo de texto e o botão de envio visíveis. Em uma tela pequena na horizontal, use “Expand settings” para abrir as opções.
 
-Se o pedido mencionar opções de `/ab`, coloque `--` antes do texto. Por exemplo, `/ab --versions 2 -- Explique a opção --example` pede duas explicações.
+Se o pedido mencionar opções de `/ab`, coloque `--` antes do texto. Por exemplo, `/ab --versions 2 -- Explique a opção --example` pede duas explicações. Para manter o recuo da primeira linha de código, cole o código em uma nova linha após `--`.
 
 Em uma tela larga, use “Align pages” para alinhar o início das páginas interativas. Clique novamente para voltar à disposição original. O que você digitou em cada página é preservado.
 
@@ -266,6 +266,8 @@ A [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/w
 <a id="whats-new"></a>
 
 ## Novidades por versão
+
+**3.4.1** · Encontre comparações pelo nome da pasta original ou pelo caminho completo do projeto. Caminhos longos ocupam uma linha e podem ser expandidos para copiá-los. Se uma mensagem selecionada mudar ou desaparecer, você poderá refazer a seleção antes de enviar. Os trechos longos preservam o início e o fim. Ao trocar de arquivo, você vê o conteúdo selecionado. Também pode copiar respostas e blocos de código na janela de comparação.
 
 **3.3.1** · A consulta de status funciona mesmo com resultados pendentes. Se o campo de mensagem estiver ocupado, o guia preserva o rascunho e permite tentar de novo.
 

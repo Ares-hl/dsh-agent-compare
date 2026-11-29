@@ -97,6 +97,16 @@ try {
   const mode = page.getByRole('button', { name: 'A|B 对比模式', exact: true })
   const editor = page.getByRole('textbox', { name: '需求', exact: true })
   await page.waitForFunction(() => !document.querySelector('.ac-mode-btn').disabled)
+  const indented = '    def title():\n\treturn "鲸"  \n'
+  await editor.fill(indented)
+  await page.evaluate(() => { window.__refuseSeparator = true })
+  await mode.click()
+  check((await mode.getAttribute('aria-pressed')) === 'false' && await editor.inputValue() === indented, 'a refused separator insertion restores the original indented draft')
+  await page.evaluate(() => { window.__refuseSeparator = false })
+  await mode.click()
+  check(await page.evaluate(() => window.__input().draft) === '/ab ' + indented, 'the command chip owns a separate space before pre-existing indentation')
+  await mode.click()
+  check(await editor.inputValue() === indented, 'leaving comparison returns the exact original indentation and line endings')
   await editor.fill('Improve search and category navigation --minutes stays literal')
   const references = await page.evaluate(() => JSON.stringify(window.__input().occurrences))
   await mode.click()
@@ -157,6 +167,7 @@ try {
   check(normal.preferences.generationMinutes === 60 && normal.preferences.mode === 'same-model' && normal.example === false, 'composer controls must reach the actual command submission')
   check(normal.task.endsWith('--minutes stays literal'), 'flag-shaped task text must stay verbatim')
   check(normal.preferences.contextMode === 'selected' && JSON.stringify(normal.contextIds) === '[3,11]', 'ticked main-conversation messages must reach the submission by their log positions')
+  check(JSON.stringify(normal.contextDigests) === JSON.stringify([3, 11].map(id => id.toString(16).padStart(64, '0'))), 'a comparison must bind each selected position to the message the user actually picked')
   check((await requests('start')).length === 0 && (await requests('models')).length === 0, 'default submission must use the conversation executor without model discovery')
   check(await page.locator('.ac-inline').count() === 1, 'the command result must render a persistent inline card')
   check(await page.evaluate(() => window.__commandAcks.length === 1 && window.__commandAcks[0].sessionId === 's1' && window.__commandAcks[0].name === 'ab'), 'admitted commands must publish the host conversation acknowledgment')
@@ -209,7 +220,7 @@ try {
   check(await page.locator('.ac-models select').nth(1).inputValue() === 'deepseek/deepseek-reasoner', 'model choices must survive reload')
   await page.getByRole('button', { name: '退出 A|B 模式' }).click()
   await page.waitForFunction(() => document.querySelector('.ac-mode-btn').getAttribute('aria-pressed') === 'false')
-  check(await page.evaluate(() => window.__edits.at(-1).span.end) === 1, 'mode exit must remove only its command chip')
+  check(await page.evaluate(() => window.__edits.at(-1).span.end) === 2, 'mode exit removes the command chip and its own argument separator')
 
   await open('start', '&error=command')
   await page.waitForFunction(() => !document.querySelector('.ac-mode-btn').disabled)
@@ -412,6 +423,7 @@ try {
   check(await candidateSearch.inputValue() === 'phone' && await liveFrames.evaluateAll(frames => frames.every((frame, i) => frame === window.__originalFrames[i][0] && frame.contentWindow === window.__originalFrames[i][1])), 'both page instances and independent input survive alignment and resizing')
   check((await requests('start')).length === 0 && (await requests('choose')).length === 0, 'changing page alignment is a local view action')
   await openViewControls(page)
+  check(await page.getByRole('group', { name: '预览尺寸', exact: true }).getByRole('button').count() === 3, 'all preview sizes must be discoverable together by their accessible group name')
   await page.getByRole('button', { name: '专注 A', exact: true }).click()
   check(!await alignPages.isVisible(), 'a focused candidate has no alignment control')
   await openViewControls(page)
@@ -451,6 +463,7 @@ try {
   check(await space.getByRole('button', { name: '查看副本空间', exact: true }).isEnabled(), 'a changed plan must require a fresh inspection and allow retry')
 
   await open('running')
+  check(await page.locator('.ac-card-head').getByRole('img', { name: /第 [1-6]\/6 步 · .+/ }).count() === 2, 'each running candidate must expose its own stage and step in the accessible name of its indicator')
   check(await page.getByRole('region', { name: '副本空间', exact: true }).count() === 0, 'active and blind comparisons must not reveal copy sizes or offer destructive release')
   check(!(await page.getByRole('region', { name: '候选 B', exact: true }).innerText()).includes('61240') && !(await page.getByRole('region', { name: '候选 B', exact: true }).innerText()).includes('src\\App.tsx'), 'blind activity must withhold tool targets and token counters')
   await open('judging')
@@ -676,7 +689,7 @@ try {
 
   // A newer interface on an older backend says so plainly; a matching backend says nothing.
   check(await page.locator('.ac-stale-backend').count() === 0, 'a matching backend must not raise the restart notice')
-  for (const [error, expected] of [['stale-backend', '3.0.0'], ['old-backend', '3.1.0 之前的版本']]) {
+  for (const [error, expected] of [['stale-backend', '3.0.0'], ['old-backend', '3.1.0 之前的版本'], ['previous-backend', '3.3.1']]) {
     await open('running', `&error=${error}`)
     await page.locator('.ac-sheet .ac-stale-backend').waitFor({ timeout: 6000 })
     check((await page.locator('.ac-sheet .ac-stale-backend').innerText()).includes(expected), `an older backend (${error}) must ask for a DSH restart and name what runs`)
@@ -1020,7 +1033,8 @@ try {
   const toolOne = page.locator('[data-tool-call="tool-call-one"]'), toolTwo = page.locator('[data-tool-call="tool-call-two"]')
   await toolOne.getByRole('button', { name: '查看本次比较', exact: true }).waitFor()
   await toolTwo.getByRole('button', { name: '查看本次比较', exact: true }).waitFor()
-  const residentTool = page.locator('.ac-conversation-run .ac-inline[aria-label="A|B 比较 abc00002"]')
+  check(await toolOne.getByRole('group', { name: 'A|B 工具记录 abc00001', exact: true }).getByRole('button').count() === 1, 'a tool receipt must expose its action under the originating comparison identifier')
+  const residentTool = page.locator('.ac-conversation-run').getByRole('group', { name: 'A|B 比较 abc00002', exact: true })
   await residentTool.locator('iframe').nth(1).waitFor()
   check(await toolOne.locator('iframe').count() === 0 && await toolTwo.locator('iframe').count() === 0, 'tool history summaries must not duplicate the resident preview frames')
   await page.evaluate(() => { document.querySelector('[data-tool-call="tool-call-two"]').hidden = true })
@@ -1142,19 +1156,23 @@ try {
   for (const outcome of ['copied', 'refused', 'threw']) {
     await page.evaluate(outcome => {
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new DOMException('Denied', 'NotAllowedError') } } })
+      window.__copyAttempted = false
       window.__originalExecCommand ??= document.execCommand
       document.execCommand = command => {
         if (command !== 'copy') throw new Error('Unexpected clipboard command')
+        window.__copyAttempted = true
+        const field = document.activeElement
+        window.__copied = field instanceof HTMLTextAreaElement && field.closest('dialog[open]')
+          ? field.value.slice(field.selectionStart, field.selectionEnd) : ''
         if (outcome === 'threw') throw new Error('Clipboard unavailable')
-        window.__copied = document.querySelector('body > textarea[readonly]')?.value
-        return outcome === 'copied'
+        return outcome === 'copied' && window.__copied.length > 0
       }
     }, outcome)
     const copy = answer.locator('.ac-copy').first()
     await copy.focus(); await page.keyboard.press('Enter')
-    await page.waitForFunction(() => !document.querySelector('body > textarea[readonly]'))
+    await page.waitForFunction(() => window.__copyAttempted && !document.querySelector('textarea[readonly]'))
     check(await copy.evaluate(el => document.activeElement === el), `fallback copy must preserve keyboard focus when ${outcome}`)
-    check(await page.locator('body > textarea[readonly]').count() === 0, `fallback copy must remove its temporary field when ${outcome}`)
+    check(await page.locator('textarea[readonly]').count() === 0, `fallback copy must remove its temporary field when ${outcome}`)
     if (outcome === 'copied') check((await page.evaluate(() => window.__copied)).startsWith('## 用一行命令统计'), 'fallback copy must preserve the original answer too')
   }
   await page.evaluate(() => { document.execCommand = window.__originalExecCommand })
@@ -1165,6 +1183,13 @@ try {
   await written.getByRole('button', { name: 'count_words.py', exact: true }).click()
   await page.waitForFunction(() => document.querySelector('.ac-file-text')?.textContent?.includes('count_words.py'))
   check((await requests('candidateFile')).some(r => r.body.label === 'B' && r.body.path === 'count_words.py'), 'opening a written file must read that file of that version')
+  await page.evaluate(() => window.__sessionPlans.push({ method: 'candidateFile', hold: true, value: { path: 'README.md', size: 12, binary: false, text: 'Delayed README' } }))
+  await written.getByRole('button', { name: 'README.md', exact: true }).click()
+  await page.waitForFunction(() => typeof window.__resumePlannedResponse === 'function')
+  await written.getByRole('button', { name: 'count_words.py', exact: true }).click()
+  await page.waitForFunction(() => document.querySelector('.ac-file-text')?.textContent.includes('count_words.py'))
+  await page.evaluate(async () => { window.__resumePlannedResponse(); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))) })
+  check((await written.locator('.ac-file-text').innerText()).includes('count_words.py'), 'a late file read must keep the contents of the currently selected file')
   check(!/\+\d+ −\d+/.test(await page.locator('[role="dialog"]').innerText()), 'blind review must still hide change sizes')
   await page.screenshot({ path: path.join(output, 'folder-results.png') })
   await page.getByRole('button', { name: '选 B', exact: true }).click()
@@ -1433,6 +1458,111 @@ try {
     finishRetry()
     await page.unroute(preferencesRoute)
   }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open('compose')
+  const chooseContext = page.getByRole('button', { name: '手动选择', exact: true })
+  await chooseContext.click()
+  await page.getByRole('button', { name: '选最近 4 条', exact: true }).waitFor()
+  await page.evaluate(() => { window.__holdContextPreview = true })
+  await page.getByRole('button', { name: '选最近 4 条', exact: true }).click()
+  await page.waitForFunction(() => typeof window.__resumeContextPreview === 'function')
+  await page.getByRole('button', { name: '不带', exact: true }).click()
+  await page.evaluate(async () => { window.__resumeContextPreview(); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))) })
+  check(await page.locator('.ac-context-summary details').count() === 0, 'turning context off must discard a late preview and its disclosure')
+  await chooseContext.click()
+  await page.getByRole('button', { name: '选最近 4 条', exact: true }).click()
+  await page.getByRole('button', { name: '收起消息列表', exact: true }).click()
+  await page.evaluate(() => window.__replaceContextEntry(11, { text: '切换为新的交付需求', digest: 'b'.repeat(64) }))
+  await page.getByRole('button', { name: /选择消息（已选/ }).click()
+  const replacement = page.getByRole('checkbox', { name: /切换为新的交付需求/ })
+  check(!await replacement.isChecked(), 'a different message restored at the same position must require a new selection')
+  await replacement.check()
+  await page.waitForFunction(() => {
+    const update = window.__requests.filter(r => r.method === 'contextPreview').at(-1)?.body
+    return update?.digests?.[update.ids.indexOf(11)] === 'b'.repeat(64)
+  })
+  const renewed = (await requests('contextPreview')).at(-1).body
+  check(renewed.ids.length === 4 && new Set(renewed.ids).size === 4, 'selecting a replacement must preserve its three peers without duplicating its position')
+
+  await open('folder')
+  await page.getByRole('button', { name: '← 比较记录', exact: true }).click()
+  const folderSearch = page.getByRole('searchbox', { name: '搜索比较记录', exact: true })
+  await folderSearch.fill('Notes')
+  await folderSearch.press('Enter')
+  const folderRow = page.locator('.ac-hrow').filter({ hasText: '写一个统计单词数的小脚本' })
+  await folderRow.waitFor()
+  check((await folderRow.innerText()).includes('Notes') && await folderRow.locator('.ac-meta[title]').getAttribute('title') === 'D:\\Notes', 'a folder result must display its original name and expose its full path in the title')
+  await folderSearch.fill('ws\\0f0f0f0f')
+  await folderSearch.press('Enter')
+  await page.getByText('没有匹配的记录。换个关键词，或清空搜索查看已有比较。', { exact: true }).waitFor()
+  check(await page.locator('.ac-hrow').count() === 0, 'a private comparison directory must not appear as a project search result')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open('compose', '&error=long-project-path')
+  const directory = page.locator('details.ac-settings-project')
+  const directoryName = directory.locator('summary')
+  await directoryName.waitFor()
+  check((await directoryName.innerText()).includes('Spring catalog') && (await directory.boundingBox()).height < 32, 'a long project path must fit a single summary line above the mobile composer')
+  await directoryName.focus()
+  await page.keyboard.press('Enter')
+  check((await directory.locator('div bdi').innerText()).includes('/Customer workspace/') && await directory.getByRole('button', { name: '复制完整路径' }).isVisible(), 'keyboard disclosure must expose the complete original path and a copy action')
+  await directoryName.focus()
+  await page.keyboard.press('Enter')
+  check(!await directory.getByRole('button', { name: '复制完整路径' }).isVisible() && await directoryName.evaluate(e => e === document.activeElement), 'closing the full directory should restore a compact row and retain keyboard focus')
+
+  // Only the latest edit owns save feedback, also when an older write completes late.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open('compose')
+  {
+    const settings = page.getByRole('region', { name: 'A|B 比较设置' })
+    if (!await settings.locator('.ac-settings-foot').isVisible()) await settings.locator('.ac-more-settings').click()
+    await page.waitForFunction(() => document.querySelector('.ac-settings-foot')?.textContent.includes('设置已保存在此对话'))
+    const initialCount = settings.getByRole('button', { name: '2 版', exact: true })
+    if (await initialCount.getAttribute('aria-pressed') !== 'true') {
+      const resetCount = page.waitForResponse(response => response.url().endsWith('/harness/preferences') && response.request().postDataJSON()?.value?.versions === 2 && response.ok())
+      await initialCount.click()
+      await resetCount
+    }
+    const editor = page.locator('#draft')
+    await editor.fill('Keep editing while settings are saved')
+    let failLatest = false, releaseOlder
+    const olderGate = new Promise(resolve => { releaseOlder = resolve })
+    const preferencePath = '**/harness/preferences'
+    const matchesWrite = (request, versions) => request.url().endsWith('/harness/preferences') && request.postDataJSON()?.value?.versions === versions
+    await page.route(preferencePath, async route => {
+      if (matchesWrite(route.request(), 3)) await olderGate
+      if (matchesWrite(route.request(), 3) || (failLatest && matchesWrite(route.request(), 2))) {
+        return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Preference write unavailable' }) })
+      }
+      return route.continue()
+    })
+    try {
+      const older = page.waitForRequest(request => matchesWrite(request, 3))
+      await settings.getByRole('button', { name: '3 版', exact: true }).click()
+      await older
+      const latest = page.waitForResponse(response => matchesWrite(response.request(), 4) && response.ok())
+      await settings.getByRole('button', { name: '4 版', exact: true }).click()
+      releaseOlder()
+      await latest
+      await page.waitForFunction(() => document.querySelector('.ac-settings-foot')?.textContent.includes('设置已保存在此对话'))
+      check(await settings.getByRole('alert').filter({ hasText: 'Preference write unavailable' }).count() === 0, 'an earlier write failure must not override the successful final edit')
+      failLatest = true
+      await settings.getByRole('button', { name: '2 版', exact: true }).click()
+      const retry = settings.getByRole('button', { name: '重试保存', exact: true })
+      await retry.waitFor()
+      check(!(await settings.locator('.ac-settings-foot').innerText()).includes('设置已保存在此对话'), 'a failed final save must not report success')
+      failLatest = false
+      const retried = page.waitForResponse(response => matchesWrite(response.request(), 2) && response.ok())
+      await retry.click()
+      const ack = await (await retried).json()
+      await page.waitForFunction(() => document.querySelector('.ac-settings-foot')?.textContent.includes('设置已保存在此对话'))
+      check(ack.value.versions === 2 && await retry.count() === 0 && await editor.inputValue() === 'Keep editing while settings are saved', 'retry the last choice without losing the draft or leaving an obsolete alert')
+    } finally {
+      releaseOlder()
+      await page.unroute(preferencePath)
+    }
+  }
+
   check(errors.length === 0, `unexpected browser errors: ${errors.join('; ')}`)
   console.log(JSON.stringify({ assertions, screenshots: output, browser: browser.version(), engine, channel, embeddedCookies, directCookieIsolation: true, expectedBrowserDenials, react: await page.evaluate(() => React.version), node: process.version }))
 } catch (error) {
