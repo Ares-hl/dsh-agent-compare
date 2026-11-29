@@ -17,6 +17,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type RunRecord, type Usage } from '../core/index.ts';
 import { type RouteConnection } from './request.ts';
 export declare const name = "agent-compare";
+export declare const version: string;
 export declare const inject: string[];
 export interface Config {
     /** `own-root` (default) or the experimental `shared-root` subagent path. */

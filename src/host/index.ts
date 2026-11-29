@@ -17,6 +17,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import manifest from '../../package.json' with { type: 'json' }
 import {
   Comparer, ChoiceChangedError, publicView, RunStore, RecordUnavailableError, defaultHome, createExampleRepo, exampleTask, DEFAULT_GENERATION_MS, CANDIDATE_LABELS, PICK_REASONS,
   type PickReason, type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type CandidateLabel, type RunRecord, type Usage,
@@ -42,6 +43,7 @@ import { hostCapabilities } from './capabilities.ts'
 import { HttpError, readBody, routeRejection, type RouteConnection } from './request.ts'
 
 export const name = 'agent-compare'
+export const version = manifest.version
 // webServer/connection are optional: headless and SDK profiles have no Web UI,
 // and the tools must still work there.
 export const inject = ['tools', 'agents']
@@ -59,7 +61,6 @@ export interface Config {
   home?: string
 }
 
-const VERSION = '3.4.1'
 const ROUTE = '/agent-compare/api'
 
 // Minimal structural views of the host services this plugin touches.
@@ -441,7 +442,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   const comparer = new Comparer({
     store,
     runner,
-    version: VERSION,
+    version,
     prepareProjectProcess: createProjectProcess(() => ctx.get('sandbox') as ProjectSandbox | undefined, undefined, undefined, bundledPnpm),
     generationMs: (config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000) * 60_000,
     maxActiveRuns: config.maxActiveRuns ?? 1,
@@ -620,7 +621,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   }
   const api: Record<string, Handler> = {
     // Lets the interface notice it was updated while DSH still runs an older backend.
-    async version() { return { pluginVersion: VERSION } },
+    async version() { return { pluginVersion: version } },
     async preferences(b, signal) {
       const agent = await agentFor(b, signal)
       return b.value === undefined ? preferences.load(agent.session.id) : preferences.save(agent.session.id, b.value)
@@ -628,7 +629,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     async setup(b, signal) {
       const agent = await agentFor(b, signal)
       const project = await describeProject(agent.session.header.cwd)
-      return { hostVersion: VERSION, pluginVersion: VERSION, dshVersion: await runtimeVersion, projectProcess: { platform: process.platform, windowsCompatControl: true }, features: { currentComparisonContext: 'scoped-assembly-v1' }, capabilities: await capabilities(), current: currentRoute(agent), project, generationMinutes: config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000 }
+      return { hostVersion: version, pluginVersion: version, dshVersion: await runtimeVersion, projectProcess: { platform: process.platform, windowsCompatControl: true }, features: { currentComparisonContext: 'scoped-assembly-v1' }, capabilities: await capabilities(), current: currentRoute(agent), project, generationMinutes: config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000 }
     },
     async list(b) {
       const page = await historyPage(store, b)
