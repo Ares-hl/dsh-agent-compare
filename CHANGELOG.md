@@ -2,9 +2,11 @@
 
 ## 3.5.1
 
-- Keep the comparison route compatible with DSH connection services that only expose the current admission method. The existing checks still determine whether a request can proceed.
+- Accept the live peer supplied by DSH's authenticated route and preserve the existing connection check on older hosts. The installed package supplies the version shown by the interface.
 - When an empty host response or a proxy error arrives, show a readable response in Chinese or English and provide a clear way to retry. A failed model lookup ends its loading status.
 - Apply the newest model list after a comparison mode change. Late results and errors from cancelled requests stay separate from the current choices.
+- Show saved, undone and needs-attention outcomes directly in history so readers can distinguish them before opening a run.
+- Identify a Windows host workspace permission failure and offer verification of the retained candidate after the environment is corrected.
 
 ## 3.4.1
 

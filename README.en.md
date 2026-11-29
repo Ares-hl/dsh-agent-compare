@@ -438,7 +438,7 @@ See [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-co
 
 ## What's new
 
-**3.5.1** · If the host returns an empty reply or an error page, the comparison panel tells you how to recover. When you switch comparison modes quickly, late model lists and errors leave the newest selection intact.
+**3.5.1** · If the host returns an empty reply or an error page, the comparison panel tells you how to recover. When you switch comparison modes quickly, late model lists and errors leave the newest selection intact. History shows saved, undone and needs-attention outcomes directly in the list.
 
 **3.4.1** · Find a comparison using its original folder name or full project path. Long paths take one line above the composer and expand for copying. If a selected message changes or disappears, choose it again before sending. Long excerpts keep both ends. Switching files keeps the selected file in view, and answers and code blocks can be copied directly from the comparison dialog.
 

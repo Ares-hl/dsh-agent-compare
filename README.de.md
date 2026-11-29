@@ -267,7 +267,7 @@ Die [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions
 
 ## Neuerungen nach Version
 
-**3.5.1** · Wenn der Host leer antwortet oder eine Fehlerseite sendet, erklärt die Vergleichsansicht, wie es weitergeht. Beim schnellen Wechsel des Modus bleiben die aktuelle Modellliste und Auswahl erhalten.
+**3.5.1** · Wenn der Host leer antwortet oder eine Fehlerseite sendet, erklärt die Vergleichsansicht, wie es weitergeht. Beim schnellen Wechsel des Modus bleiben die aktuelle Modellliste und Auswahl erhalten. Der Verlauf zeigt gespeicherte und rückgängig gemachte Ergebnisse sowie Handlungsbedarf direkt in der Liste.
 
 **3.4.1** · Sie finden Vergleiche über den ursprünglichen Ordnernamen oder den vollständigen Projektpfad. Lange Pfade lassen sich zum Kopieren aufklappen. Wurde eine ausgewählte Nachricht geändert oder entfernt, können Sie Ihre Auswahl vor dem Senden anpassen. Bei langen Nachrichten bleiben Anfang und Ende erhalten. Beim Dateiwechsel sehen Sie den Inhalt der ausgewählten Datei. Antworten und Codeblöcke lassen sich direkt im Vergleichsfenster kopieren.
 

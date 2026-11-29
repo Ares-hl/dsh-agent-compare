@@ -267,7 +267,7 @@ La [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/
 
 ## Novedades por versión
 
-**3.5.1** · Si el servidor devuelve una respuesta vacía o una página de error, el panel de comparación indica cómo continuar. Al cambiar de modo rápidamente, las listas y los errores tardíos respetan la selección más reciente.
+**3.5.1** · Si el servidor devuelve una respuesta vacía o una página de error, el panel de comparación indica cómo continuar. Al cambiar de modo rápidamente, las listas y los errores tardíos respetan la selección más reciente. El historial muestra en la lista qué resultados se guardaron, se deshicieron o requieren atención.
 
 **3.4.1** · Busca comparaciones por la carpeta original o la ruta completa del proyecto. Las rutas largas ocupan una sola línea y se pueden desplegar para copiarlas. Si cambia o desaparece un mensaje seleccionado, puedes rehacer la selección antes del envío. Los mensajes largos conservan el principio y el final. Al cambiar de archivo se muestra el contenido seleccionado. Puedes copiar respuestas y bloques de código desde el diálogo de comparación.
 
