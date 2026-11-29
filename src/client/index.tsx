@@ -903,6 +903,19 @@ function ConversationLink({ run }: { run: Run }): React.ReactElement | null {
     {memory && <span className={`ac-link-item${memory === 'synced' ? ' ok' : ''}`} role="status"><span className={`ac-link-dot ${memory === 'synced' ? 'ok' : 'wait'}`} aria-hidden="true" />{memory === 'synced' ? t("结果已写入主对话记忆") : t("结果已排队，将随主对话分批写入记忆")}</span>}
   </div>
 }
+function adoptionLabel(adoption: NonNullable<Run['adoption']>): string {
+  return {
+    rehearsing: t("预演中"),
+    blocked: t("未写入"),
+    writing: t("写入中"),
+    reverting: t("恢复中"),
+    adopted: adoption.mode === 'branch' ? t("已建分支") : adoption.mode === 'folder' ? t("已保存") : t("已采用"),
+    'needs-attention': t("已采用 · 请查看"),
+    'rolled-back': t("已恢复"),
+    'needs-recovery': t("需要处理"),
+    reverted: t("已撤销"),
+  }[adoption.state] ?? adoption.state
+}
 function Banners({ run, recordOnly = false }: { run: Run; recordOnly?: boolean }): React.ReactElement | null {
   const pick = run.choice?.pick
   const fav = run.checksFavoured
@@ -916,7 +929,7 @@ function Banners({ run, recordOnly = false }: { run: Run; recordOnly?: boolean }
     <div className="disclaimer">{t("单次任务的结果不代表模型或策略的整体优劣。")}</div>
   </> : null
   if (recordOnly) return comparison ? <details className="ac-banner"><summary>{t("已选 ")}{pick === 'none' ? t("都不满意") : pick}{t(" · 查看比较与选择记录")}</summary>{comparison}</details> : null
-  const adoptionTitle = a ? { rehearsing: t("预演中"), blocked: t("未写入"), writing: t("写入中"), reverting: t("恢复中"), adopted: a.mode === 'branch' ? t("已建分支") : a.mode === 'folder' ? t("已保存") : t("已采用"), 'needs-attention': t("已采用 · 请查看"), 'rolled-back': t("已恢复"), 'needs-recovery': t("需要处理"), reverted: t("已撤销") }[a.state] ?? a.state : ''
+  const adoptionTitle = a ? adoptionLabel(a) : ''
   const adoptionDetails = a ? <>
     <div style={{ color: 'var(--ac-fg2)' }}><Diagnostic text={a.message} /></div>
     {a.rehearsalChecks && <Checks checks={a.rehearsalChecks} />}
@@ -1301,6 +1314,9 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
         const subfolder = !('legacy' in r) && !r.target && r.baseline.projectPath
         const separator = root?.includes('\\') ? '\\' : '/'
         const location = root && subfolder ? root.replace(/[\\/]$/, '') + separator + subfolder.split('/').join(separator) : root
+        const adoption = 'legacy' in r ? undefined : r.adoption
+        const pillTone = adoption?.state === 'needs-recovery' || adoption?.state === 'needs-attention' ? 'warn' :
+          r.state === 'adopted' ? 'ok' : ACTIVE.has(r.state) ? 'brand' : ''
         return <React.Fragment key={r.runId}>
           {(!i || dateLabel(rows[i-1]!.createdAt)!==date) && <h3 className="ac-history-day">{date}</h3>}
           {'legacy' in r ? (
@@ -1312,7 +1328,7 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
       ) : (
         <button key={r.runId} className="ac-hrow" onClick={() => open(r)}>
           <span className="ac-history-dots" data-none={r.choice?.pick==='none'} aria-hidden="true">{r.candidates?.map(c=><i key={c.label} data-label={c.label} data-picked={r.choice?.pick===c.label}/>)}</span>
-          <span className={`ac-pill ${r.state === 'adopted' ? 'ok' : ACTIVE.has(r.state) ? 'brand' : ''}`}>{t(STATE_TEXT[r.state]) ?? r.state}</span>
+          <span className={`ac-pill ${pillTone}`}>{adoption ? adoptionLabel(adoption) : t(STATE_TEXT[r.state]) ?? r.state}</span>
           <span className="ac-hrow-copy"><span className="t" title={r.task}>{r.task}</span><span className="ac-meta" title={location}>{location?.split(/[\\/]/).filter(Boolean).at(-1) ?? (r.target ? t("未选择文件夹") : t("项目未知"))} · {r.runId}{r.choice?.reasons?.length ? <span className="ac-hrow-why">{t(" · 因为")}{PICK_REASONS.filter(reason => r.choice!.reasons!.includes(reason.id)).slice(0, 3).map(reason => t(reason.name)).join(t("、"))}</span> : null}</span></span>
           <span className="ac-meta">{r.choice?.pick && r.choice.pick !== 'none' ? t("选了 {0} · ", { 0: r.choice.pick }) : ''}{when(r.createdAt)}</span>
         </button>
