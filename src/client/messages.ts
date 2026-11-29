@@ -502,6 +502,8 @@ export const messages: Readonly<Record<string, string>> = {
   "检查网络、registry、代理和证书；连接恢复后可重新验收原候选。无需因此修改锁文件。": "Check the network, registry, proxy and certificates. Restore connectivity and retry the same candidate; no lockfile change is needed for a network failure.",
   "依赖要求的运行环境不满足": "The dependency runtime requirements are not met",
   "检查依赖要求的 Node.js、包管理器和操作系统版本；环境满足后再验收原候选。": "Check the required Node.js, package-manager and operating-system versions, then retry verification of the same candidate.",
+  "Windows 宿主无法向工作副本授予写入权限": "The Windows host could not grant write access to the working copy",
+  "检查副本所在磁盘的权限和宿主配置。修正后可重新验收原候选。": "Check the drive permissions and host configuration for the working copy. After correcting the environment, retry verification of the existing candidate.",
   "安装时的文件或磁盘操作失败": "A file or disk operation failed during installation",
   "释放磁盘空间或检查配额后重新验收原候选。": "Free disk space or check quotas, then retry verification of the same candidate.",
   "检查候选目录权限、被占用的文件和可用文件句柄，再重新验收原候选。": "Check candidate-directory permissions, busy files and available file handles, then retry verification.",
