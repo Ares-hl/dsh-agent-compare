@@ -843,8 +843,13 @@ function PickReasons({ run, busy, act }: { run: Run; busy: boolean; act: Act }):
   useEffect(() => {
     if (!wanted) return
     if (key(wanted) === key({ reasons: saved, note: savedNote })) { setWanted(undefined); tried.current = ''; return }
-    // A save that did not take is not repeated; the comparison shows why.
-    if (busy || tried.current === key(wanted)) { if (!busy) setWanted(undefined); return }
+    if (busy) return
+    // Discard a refused optimistic edit. A new click may send the same choice again.
+    if (tried.current === key(wanted)) {
+      tried.current = ''
+      setWanted(undefined)
+      return
+    }
     const timer = setTimeout(() => { tried.current = key(wanted); act('explain', { pick, reasons: wanted.reasons, note: wanted.note }) }, 450)
     return () => clearTimeout(timer)
   }, [wanted, busy, saved.join(','), savedNote])

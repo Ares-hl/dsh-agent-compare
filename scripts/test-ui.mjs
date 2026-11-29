@@ -1458,6 +1458,19 @@ try {
   check((await requests('explain')).at(-1)?.body.reasons?.join() === 'layout', 'the note is saved trimmed, with the reasons already chosen')
   check(await why.getByRole('button', { name: '布局', exact: true }).getAttribute('aria-pressed') === 'true', 'a saved reason shows as chosen')
 
+  const reasonWrites = (await requests('explain')).length
+  await page.evaluate(() => window.__sessionPlans.push({ method: 'explain', sessionId: 's1', error: '本次理由不能保存，请稍后重试。' }))
+  const retryReason = why.getByRole('button', { name: '交互手感', exact: true })
+  await retryReason.click()
+  await four.getByRole('alert').filter({ hasText: '本次理由不能保存' }).waitFor()
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('.ac-why button'))
+    .some(button => button.textContent === '交互手感' && button.getAttribute('aria-pressed') === 'false'))
+  check((await requests('explain')).length === reasonWrites + 1, 'a refused reason must stop at one save and discard only its optimistic state')
+  await retryReason.press('Space')
+  await page.waitForFunction(count => window.__requests.filter(r => r.method === 'explain').length === count, reasonWrites + 2)
+  check((await requests('explain')).at(-1)?.body.reasons?.join() === 'layout,interaction' &&
+    (await requests('explain')).at(-1)?.body.note === '按钮 更好找', 'retrying the same reason must save it and keep the last note')
+
   // The glass lens sits exactly under the chosen option of each segmented control.
   await page.waitForTimeout(700)
   const lens = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] .ac-seg.ac-lensed')].map(seg => { const on = seg.querySelector(':scope > button.on'); const style = getComputedStyle(seg, '::before'); return { width: parseFloat(style.width), button: on?.offsetWidth ?? -1, opacity: Number(style.opacity) } }))
