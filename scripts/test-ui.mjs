@@ -101,31 +101,6 @@ try {
   await page.locator('.ac-hrow .ac-pill').first().getByText('Undone', { exact: true }).waitFor()
   check((await restoredHistoryOutcome.innerText()) === 'Undone', 'the history row must keep the undo outcome when the interface switches to English')
   await page.locator('.ac-sheet select[aria-label="Interface language"]').selectOption('zh-CN')
-  const preferenceRoute = '**/harness/preferences'
-  let preferenceReadBlocked = true
-  await page.route(preferenceRoute, route => {
-    const body = route.request().postDataJSON()
-    if (preferenceReadBlocked && body.value === undefined) return route.fulfill({ status: 503, contentType: 'text/html', body: '<title>Temporarily unavailable</title>' })
-    return route.continue()
-  })
-  try {
-    await page.goto(host.url + '/?state=start')
-    const retryRead = page.getByRole('button', { name: '重新读取设置', exact: true })
-    await retryRead.waitFor()
-    check(await page.locator('.ac-settings-row').count() === 0, 'A failed first settings read never offers editable placeholder preferences')
-    check(await page.locator('.ac-mode-btn').isDisabled(), 'Comparison mode waits for the saved preferences rather than substituting defaults')
-    const retainedDraft = '    Leave this draft in place.\n\t保留这行。'
-    const field = page.getByRole('textbox', { name: '需求', exact: true })
-    await field.fill(retainedDraft)
-    check((await requests('preferences')).every(request => request.body.value === undefined), 'A recoverable settings read failure must not write preferences')
-    preferenceReadBlocked = false
-    await retryRead.click()
-    await retryRead.waitFor({ state: 'hidden' })
-    await page.waitForFunction(() => !document.querySelector('.ac-mode-btn')?.disabled)
-    check(await field.inputValue() === retainedDraft, 'Recovering the settings read leaves the existing draft intact')
-  } finally {
-    await page.unroute(preferenceRoute)
-  }
   await page.setViewportSize({ width: 1440, height: 900 })
   await open('start')
   const mode = page.getByRole('button', { name: 'A|B 对比模式', exact: true })
@@ -1164,12 +1139,22 @@ try {
   await page.goto(`${harness.url}/?state=blank&error=preferences`)
   await page.getByRole('alert').filter({ hasText: '请求失败，请重试' }).waitFor()
   check(await mode.isDisabled(), 'a failed settings load must not admit a comparison using defaults')
+  check(await page.locator('.ac-composer-settings .ac-settings-row').count() === 0, 'a failed first settings read does not offer editable defaults')
   await editor.fill('preserve this draft while retrying settings')
-  await page.evaluate(() => window.__sessionPlans.push({method:'preferences',sessionId:'s1',value:{enabled:false,mode:'same-model',generationMinutes:30,models:[{},{}]}}))
+  check((await requests('preferences')).every(request => request.body.value === undefined), 'an unread settings panel must not write fallback preferences')
+  await page.evaluate(() => window.__sessionPlans.push({
+    method: 'preferences',
+    sessionId: 's1',
+    value: { enabled: false, mode: 'same-model', generationMinutes: 60, versions: 4, models: [{}, {}] },
+  }))
   await page.getByRole('button', { name: '重新读取设置', exact: true }).click()
   await page.waitForFunction(() => !document.querySelector('.ac-mode-btn').disabled)
   check(await editor.inputValue() === 'preserve this draft while retrying settings', 'retrying saved settings must preserve the task')
   check(await page.evaluate(() => window.__commands.length === 0), 'retrying settings must not start a comparison')
+  await mode.click()
+  await page.getByRole('region', { name: 'A|B 比较设置' }).waitFor()
+  const recovered = (await requests('preferences')).find(request => request.body.value !== undefined)?.body.value
+  check(recovered?.generationMinutes === 60 && recovered.versions === 4, 'explicit mode entry must preserve the restored budget and candidate count')
 
   await open('blank', '&error=missing-anchor')
   check(await page.locator('.ac-header-tools-hero button').count() === 0, 'blank-session navigation must not overlay other controls when the anchor is absent')
