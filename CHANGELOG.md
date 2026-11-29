@@ -2,6 +2,8 @@
 
 ## 3.4.1
 
+- Read the complete guide in Turkish. The new translation is packaged and verified alongside the other guides. Thanks to @Burakceliks for the translation.
+
 - Search ordinary-folder comparisons by their original folder name or paste a nested project's complete path using either path separator. History and cross-conversation confirmation show the user's folder, including when no folder was selected. Long project paths fit one line in the composer and can be expanded or copied.
 - Bind each manually selected message to its content and role. If a selected entry changes, reselect the replacement in one click before sending. Code excerpts keep their indentation and line breaks. Long messages retain opening instructions and closing corrections without cutting UTF-16 character pairs. Turning context off immediately removes its preview.
 - Structured tasks and the literal body after `/ab --` retain indentation, Markdown line breaks, and trailing blank lines. Switching the composer into and out of comparison mode preserves an existing draft, including its first space. Blank-only tasks are rejected before generation.
