@@ -108,11 +108,27 @@ function modeFor(sessionId: string): AbMode {
   return mode
 }
 function publishMode(mode: AbMode): void { mode.version++; for (const update of mode.listeners) update() }
+function savedPreferences(value: unknown): AbPreferences {
+  const preferences = value as AbPreferences | undefined
+  const isStyle = (choice?: StyleChoice): boolean =>
+    typeof choice?.id === 'string' && (choice.note === undefined || typeof choice.note === 'string')
+  if (!preferences || typeof preferences.enabled !== 'boolean' ||
+    (preferences.mode !== 'same-model' && preferences.mode !== 'cross-model') ||
+    !Number.isFinite(preferences.generationMinutes) || preferences.generationMinutes < 5 || preferences.generationMinutes > 120 ||
+    !Array.isArray(preferences.models) || preferences.models.length < MIN_VERSIONS ||
+    preferences.models.length > MAX_VERSIONS || preferences.models.some(route => !route || typeof route !== 'object' || Array.isArray(route)) ||
+    (preferences.versions !== undefined && (!Number.isSafeInteger(preferences.versions) || preferences.versions < MIN_VERSIONS || preferences.versions > MAX_VERSIONS)) ||
+    (preferences.styles !== undefined && (!Array.isArray(preferences.styles) || !preferences.styles.every(isStyle))) ||
+    (preferences.crossStyle !== undefined && !isStyle(preferences.crossStyle))) {
+    throw new Error("保存的比较设置无法读取。")
+  }
+  return preferences
+}
 async function loadMode(sessionId: string): Promise<void> {
   const mode = modeFor(sessionId)
   if (mode.loading) return
   mode.loading = true; delete mode.error; publishMode(mode)
-  try { mode.preferences = await call<AbPreferences>('preferences', { sessionId }); mode.loaded = true }
+  try { mode.preferences = savedPreferences(await call('preferences', { sessionId })); mode.loaded = true }
   catch (e) { mode.error = (e as Error).message }
   finally { mode.loading = false; publishMode(mode) }
 }

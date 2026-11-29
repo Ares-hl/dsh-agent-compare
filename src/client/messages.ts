@@ -54,6 +54,7 @@ export const messages: Readonly<Record<string, string>> = {
   "Windows 进程兼容设置在验收中发生变化，请重新验收": "Windows process compatibility changed during verification. Run verification again.",
   "当前 DSH 输入接口不兼容：": "This DSH input interface is incompatible: ",
   "。请升级或回退至已验证的 DSH 版本；草稿和比较记录保留。": ". Use a verified DSH version. Your draft and comparison records are retained.",
+  "保存的比较设置无法读取。": "The saved comparison settings could not be read.",
   "设置未保存：{0}": "Settings were not saved: {0}",
   "比较设置尚未读取，请稍后重试": "Comparison settings are still loading. Try again shortly.",
   "会话命令执行接口不可用，请检查 DSH 版本。": "The conversation command interface is unavailable. Check your DSH version.",

@@ -1156,6 +1156,18 @@ try {
   const recovered = (await requests('preferences')).find(request => request.body.value !== undefined)?.body.value
   check(recovered?.generationMinutes === 60 && recovered.versions === 4, 'explicit mode entry must preserve the restored budget and candidate count')
 
+  await page.goto(harness.url + '/?state=blank&error=preferences-missing-value')
+  await page.getByRole('alert').filter({ hasText: '保存的比较设置无法读取' }).waitFor()
+  check(await mode.isDisabled() && await editor.isVisible(), 'an incomplete successful preferences response must leave the composer and retry available')
+  check((await requests('preferences')).every(request => request.body.value === undefined), 'an incomplete settings response must never be written back')
+  await page.evaluate(() => window.__sessionPlans.push({
+    method: 'preferences', sessionId: 's1',
+    value: { enabled: false, mode: 'same-model', generationMinutes: 15, models: [{}, {}] },
+  }))
+  await page.getByRole('button', { name: '重新读取设置', exact: true }).click()
+  await page.waitForFunction(() => !document.querySelector('.ac-mode-btn').disabled)
+  check(await page.locator('.ac-composer-settings [role=alert]').count() === 0, 'a well-formed legacy settings response recovers without new optional fields')
+
   await open('blank', '&error=missing-anchor')
   check(await page.locator('.ac-header-tools-hero button').count() === 0, 'blank-session navigation must not overlay other controls when the anchor is absent')
   check(await mode.isVisible(), 'a missing header anchor must not remove the input mode')

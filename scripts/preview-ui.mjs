@@ -237,6 +237,7 @@ window.fetch = async (url, init) => {
     return new Response(JSON.stringify({ok:true,value:{dataUrl}}),{headers:{'content-type':'application/json'}});
   }
   if (m[1] === 'preferences') {
+    if (${JSON.stringify(error)} === 'preferences-missing-value' && body.value === undefined) return Response.json({ ok: true });
     if (${JSON.stringify(error)} === 'preferences-pending' && body.value === undefined) await new Promise(resolve => { window.__releasePreferences=resolve });
     return realFetch('/harness/preferences',init);
   }
