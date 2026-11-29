@@ -118,6 +118,7 @@ async function loadMode(sessionId: string): Promise<void> {
 }
 function saveMode(sessionId: string, next: AbPreferences): void {
   const mode = modeFor(sessionId)
+  if (!mode.loaded) return
   mode.preferences = next
   mode.saving++
   delete mode.error
@@ -528,6 +529,12 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const validPair = slots.every(m => m.provider && m.model) && new Set(slots.map(m => `${m.provider}/${m.model}`)).size === slots.length
   const styles = p.styles?.length === versions ? p.styles : stylesFor(versions, p.styles)
   const blind = p.blind !== false
+  if (!mode.loaded) {
+    if (!mode.error) return null
+    return <section lang={currentLocale()} className="ac-root ac-composer-settings" aria-label={t("A|B 比较设置")}><Styles />
+      <div className="ac-feedback" role="alert"><Diagnostic text={mode.error} /><button className="ac-text-btn" onClick={() => { void loadMode(sessionId) }}>{t("重新读取设置")}</button></div>
+    </section>
+  }
   if (!enabled && !mode.error && !mode.saveError) return null
   return <section lang={currentLocale()} className="ac-root ac-composer-settings" aria-label={t("A|B 比较设置")}><Styles />
     <div className="ac-settings-head"><span className="ac-logo">A|B</span><div><b>{t("对比模式")}</b><span>{mode.collapsed ? t("{0} · {1} 版 · {2} · 每版 {3} 分钟", { 0: p.mode === 'same-model' ? t("同一模型 · 不同风格") : t("不同模型 · 同一风格"), 1: versions, 2: blind ? t("盲选") : t("公开对比"), 3: p.generationMinutes }) : t("在下方写需求，发送后在这条对话里同时运行各版。")}</span></div><button className="ac-text-btn" onClick={toggleSettings} aria-expanded={!mode.collapsed}>{mode.collapsed ? t("展开设置") : t("收起")}</button><button className="ac-icon-btn" onClick={close} disabled={busy} aria-label={t("退出 A|B 模式")}><IconClose /></button></div>

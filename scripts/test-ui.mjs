@@ -101,6 +101,31 @@ try {
   await page.locator('.ac-hrow .ac-pill').first().getByText('Undone', { exact: true }).waitFor()
   check((await restoredHistoryOutcome.innerText()) === 'Undone', 'the history row must keep the undo outcome when the interface switches to English')
   await page.locator('.ac-sheet select[aria-label="Interface language"]').selectOption('zh-CN')
+  const preferenceRoute = '**/harness/preferences'
+  let preferenceReadBlocked = true
+  await page.route(preferenceRoute, route => {
+    const body = route.request().postDataJSON()
+    if (preferenceReadBlocked && body.value === undefined) return route.fulfill({ status: 503, contentType: 'text/html', body: '<title>Temporarily unavailable</title>' })
+    return route.continue()
+  })
+  try {
+    await page.goto(host.url + '/?state=start')
+    const retryRead = page.getByRole('button', { name: '重新读取设置', exact: true })
+    await retryRead.waitFor()
+    check(await page.locator('.ac-settings-row').count() === 0, 'A failed first settings read never offers editable placeholder preferences')
+    check(await page.locator('.ac-mode-btn').isDisabled(), 'Comparison mode waits for the saved preferences rather than substituting defaults')
+    const retainedDraft = '    Leave this draft in place.\n\t保留这行。'
+    const field = page.getByRole('textbox', { name: '需求', exact: true })
+    await field.fill(retainedDraft)
+    check((await requests('preferences')).every(request => request.body.value === undefined), 'A recoverable settings read failure must not write preferences')
+    preferenceReadBlocked = false
+    await retryRead.click()
+    await retryRead.waitFor({ state: 'hidden' })
+    await page.waitForFunction(() => !document.querySelector('.ac-mode-btn')?.disabled)
+    check(await field.inputValue() === retainedDraft, 'Recovering the settings read leaves the existing draft intact')
+  } finally {
+    await page.unroute(preferenceRoute)
+  }
   await page.setViewportSize({ width: 1440, height: 900 })
   await open('start')
   const mode = page.getByRole('button', { name: 'A|B 对比模式', exact: true })
