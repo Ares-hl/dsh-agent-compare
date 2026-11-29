@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ChildProcess } from 'node:child_process'
-import { commandHasMarkers, DiagnosticLog, killTree, spawnSpec, startLongRunning, Tail } from './proc.ts'
+import { commandHasMarkers, DiagnosticLog, isAlive, killTree, spawnSpec, startLongRunning, Tail } from './proc.ts'
 import { prepareProjectProcess, type PrepareProjectProcess } from './project-process.ts'
 import { fetchPreview } from './preview-url.ts'
 import { inspectProject } from './project.ts'
@@ -118,7 +118,10 @@ export async function startVitePreview(dir: string, opts: { kind?: 'build' | 'de
       const pid = child.pid
       let stopping: Promise<void> | undefined
       return { url: entry(), port, pid, log, ...(modernYarn ? { launcher: 'yarn' as const } : {}),
-        get running() { return !closed && child.exitCode === null && child.signalCode === null },
+        get running() {
+          // Windows can report a gone PID before delivering the child's exit event.
+          return !closed && child.exitCode === null && child.signalCode === null && isAlive(pid)
+        },
         stop: () => closed ? Promise.resolve() : stopping ??= (async () => {
         try { await killTree(pid) }
         finally { if (!closed && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL') }
@@ -294,7 +297,10 @@ async function startHelperPreview(dir: string, opts: { timeoutMs?: number; signa
       const pid = child.pid
       let stopping: Promise<void> | undefined
       return { url, port, pid, log,
-        get running() { return !closed && child.exitCode === null && child.signalCode === null },
+        get running() {
+          // Windows can report a gone PID before delivering the child's exit event.
+          return !closed && child.exitCode === null && child.signalCode === null && isAlive(pid)
+        },
         stop: () => closed ? Promise.resolve() : stopping ??= (async () => {
         try { await killTree(pid) }
         finally { if (!closed && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL') }
