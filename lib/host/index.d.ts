@@ -15,7 +15,7 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type RunRecord, type Usage } from '../core/index.ts';
-import { type RouteConnection } from './request.ts';
+import { type RouteConnection, type RoutePeer } from './request.ts';
 export declare const name = "agent-compare";
 export declare const version: string;
 export declare const inject: string[];
@@ -87,7 +87,7 @@ interface WebCtx {
             kind: 'prefix' | 'exact';
             path: string;
             auth: 'required';
-            handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void;
+            handler: (req: IncomingMessage, res: ServerResponse, peer?: RoutePeer) => Promise<void> | void;
         }): () => void;
     };
     connection: RouteConnection;

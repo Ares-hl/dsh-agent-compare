@@ -31,23 +31,33 @@ export interface RouteConnection {
   admit?(request: IncomingMessage): unknown
 }
 
-/** Check DSH admission before reading an action. Hosts lacking either contract return 503. */
-export async function routeRejection(request: IncomingMessage, connection: RouteConnection | undefined): Promise<401 | 403 | 503 | undefined> {
+export interface RoutePeer {
+  readonly signal: AbortSignal
+}
+
+function peerRejection(peer: RoutePeer | undefined): 401 | 503 | undefined {
+  const signal = peer?.signal
+  if (typeof signal?.aborted !== 'boolean') return 503
+  return signal.aborted ? 401 : undefined
+}
+
+/** Check DSH admission before reading an action. */
+export async function routeRejection(request: IncomingMessage, connection: RouteConnection | undefined, peer?: RoutePeer): Promise<401 | 403 | 503 | undefined> {
   try {
     if (typeof connection?.requestRejection === 'function') {
       const rejection = await connection.requestRejection(request)
       // Preserve the legacy handler's response. The host admission check still owns the decision.
       return rejection === undefined ? undefined : 403
     }
+    // Newer WebServer handlers receive the peer admitted by auth: 'required'.
+    if (peer !== undefined) return peerRejection(peer)
     if (typeof connection?.admit !== 'function') return 503
     const result = await connection.admit(request)
     if (result === null || typeof result !== 'object') return 503
     if ('rejection' in result) {
       return result.rejection === 401 || result.rejection === 403 ? result.rejection : 503
     }
-    const signal = (result as { peer?: { signal?: AbortSignal } }).peer?.signal
-    if (typeof signal?.aborted !== 'boolean') return 503
-    return signal.aborted ? 401 : undefined
+    return peerRejection((result as { peer?: RoutePeer }).peer)
   } catch {
     return 503
   }

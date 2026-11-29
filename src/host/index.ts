@@ -40,7 +40,7 @@ import { withCurrentComparisonState, type ComparisonAssembly } from './current-s
 import { assertComparisonActionRoutes, dispatchComparisonAction } from './action-access.ts'
 import { startToolComparison, type StartToolArgs } from './start-tool.ts'
 import { hostCapabilities } from './capabilities.ts'
-import { HttpError, readBody, routeRejection, type RouteConnection } from './request.ts'
+import { HttpError, readBody, routeRejection, type RouteConnection, type RoutePeer } from './request.ts'
 
 export const name = 'agent-compare'
 export const version = manifest.version
@@ -96,7 +96,7 @@ interface ToolExec { readonly callId?: string; readonly agent?: AgentLike; reado
 interface ContentBlock { readonly type: string; readonly text?: string }
 interface Activation { readonly childId: string; readonly result: Promise<{ output: readonly ContentBlock[]; stopReason: string; diagnostic?: string }>; dispose(): Promise<void> }
 interface WebCtx {
-  webServer: { register(route: { kind: 'prefix' | 'exact'; path: string; auth: 'required'; handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void }): () => void }
+  webServer: { register(route: { kind: 'prefix' | 'exact'; path: string; auth: 'required'; handler: (req: IncomingMessage, res: ServerResponse, peer?: RoutePeer) => Promise<void> | void }): () => void }
   connection: RouteConnection
   effect(fn: () => () => void | Promise<void>, label?: string): void
 }
@@ -846,8 +846,8 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     kind: 'prefix',
     path: ROUTE,
     auth: 'required',
-    handler: async (req, res) => {
-      const rejection = await routeRejection(req, web.connection)
+    handler: async (req, res, peer) => {
+      const rejection = await routeRejection(req, web.connection, peer)
       if (rejection === 503) return json(res, 503, { ok: false, error: 'comparison route admission unavailable', code: 'comparison_route_unavailable' })
       if (rejection !== undefined) return json(res, rejection, { ok: false, error: 'forbidden', code: 'comparison_auth_required' })
       if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' })

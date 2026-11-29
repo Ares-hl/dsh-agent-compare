@@ -10,5 +10,8 @@ export interface RouteConnection {
     requestRejection?(request: IncomingMessage): unknown;
     admit?(request: IncomingMessage): unknown;
 }
-/** Check DSH admission before reading an action. Hosts lacking either contract return 503. */
-export declare function routeRejection(request: IncomingMessage, connection: RouteConnection | undefined): Promise<401 | 403 | 503 | undefined>;
+export interface RoutePeer {
+    readonly signal: AbortSignal;
+}
+/** Check DSH admission before reading an action. */
+export declare function routeRejection(request: IncomingMessage, connection: RouteConnection | undefined, peer?: RoutePeer): Promise<401 | 403 | 503 | undefined>;

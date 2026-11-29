@@ -83,6 +83,18 @@ describe('DSH comparison route admission', () => {
     await expect(routeRejection(request, { ...connection, requestRejection: () => 401 })).resolves.toBe(403)
   })
 
+  it('uses the live peer supplied by the authenticated web route', async () => {
+    const request = incoming()
+    const controller = new AbortController()
+    const peer = { signal: controller.signal }
+    const connection = { admit: () => { throw Error('The WebServer has already admitted this request') } }
+    await expect(routeRejection(request, connection, peer)).resolves.toBeUndefined()
+    await expect(routeRejection(request, undefined, peer)).resolves.toBeUndefined()
+    await expect(routeRejection(request, { requestRejection: () => 403 }, peer)).resolves.toBe(403)
+    controller.abort()
+    await expect(routeRejection(request, undefined, peer)).resolves.toBe(401)
+  })
+
   it('uses the current connection contract when the legacy method is absent', async () => {
     const request = incoming()
     const connection = {
