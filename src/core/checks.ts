@@ -70,8 +70,7 @@ function containsRenderedText(expected: string): boolean {
   if (!body?.getClientRects().length) return false
   const rendered = body.innerText
   if (!rendered.includes(expected)) return false
-  function concealsText(element: Element): boolean {
-    const style = getComputedStyle(element)
+  function concealsText(element: Element, style = getComputedStyle(element)): boolean {
     if (style.opacity === '0') return true
 
     // The legacy rect() applies only to absolutely positioned boxes.
@@ -106,33 +105,91 @@ function containsRenderedText(expected: string): boolean {
         if (values.length <= 4 && (collapsed(top, bottom, height) || collapsed(left, right, width))) return true
       }
     }
-    const clips = (overflow: string): boolean => overflow === 'hidden' || overflow === 'clip'
-    const collapsed = style.display !== 'inline' &&
-      ((clips(style.overflowY) && element.clientHeight === 0) || (clips(style.overflowX) && element.clientWidth === 0))
-    if (!collapsed) return false
-    // Ordinary content cannot appear through a zero-size overflow clip.
-    // A positioned descendant can still paint when its containing block is outside this box.
-    for (const child of element.querySelectorAll('*')) {
-      const position = getComputedStyle(child).position
-      if ((position !== 'absolute' && position !== 'fixed') || !child.getClientRects().length) continue
-      if (!(child instanceof HTMLElement) || !element.contains(child.offsetParent)) return false
-    }
-    return true
+    return false
   }
 
-  if ([document.documentElement, body].some(concealsText)) return false
+  const root = document.documentElement
+  const rootStyle = getComputedStyle(root)
+  const bodyStyle = getComputedStyle(body)
+  if (concealsText(root, rootStyle) || concealsText(body, bodyStyle)) return false
 
-  // Preserve the browser's own text layout while excluding fully concealed subtrees.
+  // HTML can use the body's overflow on the viewport instead of its box.
+  const bodyOverflowAtViewport = rootStyle.overflowX === 'visible' && rootStyle.overflowY === 'visible'
+    && rootStyle.contain === 'none' && bodyStyle.contain === 'none'
+  const descendants = body.querySelectorAll('*')
+  const elements = bodyOverflowAtViewport ? descendants : [body, ...descendants]
+
+  // Keep browser-native text layout, with a separate overflow boundary for
+  // each positioned subtree that can paint outside its clipping ancestor.
   const concealed = new Set<Element>()
   const mixed = new Set<Element>()
-  for (const element of body.querySelectorAll('*')) {
-    if (!concealsText(element) || !element.getClientRects().length) continue
-    const text = element instanceof HTMLElement ? element.innerText : element.textContent
-    if (!text?.trim()) continue
-    concealed.add(element)
-    for (let p = element.parentElement; p && !mixed.has(p); p = p.parentElement) mixed.add(p)
+  const clippedText = new Set<Element>()
+  const overflowClips = new Map<Element, Element[]>()
+  const positioned: HTMLElement[] = []
+  const markAncestors = (element: Element): void => {
+    for (let parent = element.parentElement; parent && !mixed.has(parent); parent = parent.parentElement) mixed.add(parent)
   }
-  if (!concealed.size) return true
+  const markConcealed = (element: Element): void => {
+    concealed.add(element)
+    markAncestors(element)
+  }
+  const clipsOverflow = (overflow: string): boolean => overflow === 'hidden' || overflow === 'clip'
+  for (const element of elements) {
+    const style = element === body ? bodyStyle : getComputedStyle(element)
+    if (concealsText(element, style)) {
+      if (!element.getClientRects().length) continue
+      const text = element instanceof HTMLElement ? element.innerText : element.textContent
+      if (text?.trim()) markConcealed(element)
+      continue
+    }
+    const position = style.position
+    if (element instanceof HTMLElement && (position === 'absolute' || position === 'fixed') && element.getClientRects().length) {
+      positioned.push(element)
+    }
+    const { overflowX, overflowY } = style
+    if (style.display === 'inline' || (!clipsOverflow(overflowX) && !clipsOverflow(overflowY))) continue
+    const margin = style.overflowClipMargin.split(' ')
+    const expandsClip = margin.some(value => Number.parseFloat(value) > 0)
+    const collapsed = (overflow: string, borderStart: string, borderEnd: string): boolean => overflow === 'hidden'
+      || (overflow === 'clip' && !expandsClip && (!margin.includes('border-box')
+        || Number.parseFloat(borderStart) + Number.parseFloat(borderEnd) === 0))
+    if ((clipsOverflow(overflowY) && element.clientHeight === 0 && collapsed(overflowY, style.borderTopWidth, style.borderBottomWidth))
+      || (clipsOverflow(overflowX) && element.clientWidth === 0 && collapsed(overflowX, style.borderLeftWidth, style.borderRightWidth))) {
+      if (element.getClientRects().length) overflowClips.set(element, [])
+    }
+  }
+
+  // From an out-of-flow box to its containing block, intermediate overflow
+  // boxes do not clip it. Its in-flow siblings still belong to those clips.
+  for (const element of positioned) {
+    const containingBlock = element.offsetParent
+    for (let parent = element.parentElement; parent && parent !== containingBlock; parent = parent.parentElement) {
+      overflowClips.get(parent)?.push(element)
+    }
+  }
+  for (const [clip, escapes] of overflowClips) {
+    if (!escapes.length) {
+      markConcealed(clip)
+      continue
+    }
+    const escaping = new Set(escapes)
+    const paths = new Set<Element>()
+    for (const element of escapes) {
+      for (let parent = element.parentElement; parent && parent !== clip && !paths.has(parent); parent = parent.parentElement) paths.add(parent)
+    }
+    const recordClippedContents = (element: Element): void => {
+      mixed.add(element)
+      clippedText.add(element)
+      for (const child of element.children) {
+        if (escaping.has(child)) continue
+        if (paths.has(child)) recordClippedContents(child)
+        else markConcealed(child)
+      }
+    }
+    markAncestors(clip)
+    recordClippedContents(clip)
+  }
+  if (!concealed.size && !clippedText.size) return true
 
   // Ignore layout whitespace only to locate concealed characters within the
   // browser's native rendered text.
@@ -160,7 +217,9 @@ function containsRenderedText(expected: string): boolean {
           if (style.textTransform === 'uppercase') value = value.toUpperCase()
           else if (style.textTransform === 'lowercase') value = value.toLowerCase()
           else if (style.textTransform === 'capitalize') value = value.replace(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) => space + letter.toUpperCase())
+          const from = characters.length
           characters += compact(value)
+          if (clippedText.has(element) && from < characters.length) hidden.push([from, characters.length])
         }
       }
     }

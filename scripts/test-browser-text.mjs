@@ -9,6 +9,11 @@ const output = await mkdtemp(path.join(os.tmpdir(), 'ac-browser-text-'))
 const server = createServer((request, response) => {
   if (request.url === '/favicon.ico') { response.writeHead(204).end(); return }
   response.setHeader('Content-Type', 'text/html; charset=utf-8')
+  if (request.url === '/viewport-overflow' || request.url === '/body-overflow') {
+    const rootStyle = request.url === '/body-overflow' ? 'overflow:hidden' : ''
+    response.end('<!doctype html><html style="' + rootStyle + '"><body style="height:0;overflow:hidden">Page-level message</body></html>')
+    return
+  }
   response.end(`<!doctype html><html><body>
     <p>Account <strong>settings</strong></p><p hidden>Private draft</p>
     <p style="display:none">Hidden confirmation</p><p id="ready"></p>
@@ -33,6 +38,17 @@ const server = createServer((request, response) => {
     <p style="clip-path:ellipse(30px 0% at center)">Collapsed elliptical clip</p>
     <div style="height:0;overflow:hidden"><p style="position:absolute;top:450px">Absolute visible outside overflow</p></div>
     <div style="position:relative;height:0;overflow:hidden"><p style="position:fixed;top:510px">Fixed visible outside overflow</p></div>
+    <div style="height:0;overflow:hidden">Hidden beside a floating hint
+      <div><strong>Hidden on the path to a fixed hint</strong>
+        <p style="position:absolute;top:560px">Visible floating hint</p>
+        <p style="position:fixed;top:608px">Visible fixed hint</p>
+      </div>
+    </div>
+    <div style="height:0;overflow:hidden;position:relative">
+      <p style="position:absolute;top:0">Hidden in its own containing block</p>
+      <p style="position:fixed;top:656px">Visible with a different containing block</p>
+    </div>
+    <div style="height:0;overflow:clip;overflow-clip-margin:28px">Visible within the extended clip edge</div>
     <p><span style="position:relative;overflow:hidden">Readable inline fragment</span></p>
     <button id="save">Save</button><p id="status" role="status"></p>
     <script>
@@ -85,6 +101,26 @@ try {
     false, false, false, false, true, true,
     false, false, false, false, true, true,
   ])
+  const mixed = await exercise('mixed-overflow', 'Visible floating hint', [
+    { expectText: 'Hidden beside a floating hint' },
+    { expectText: 'Hidden on the path to a fixed hint' },
+    { expectText: 'Visible fixed hint' },
+    { expectText: 'Hidden in its own containing block' },
+    { expectText: 'Visible with a different containing block' },
+    { expectText: 'Visible within the extended clip edge' },
+  ])
+  assert.equal(mixed.outcome, 'failed')
+  assert.ok(!mixed.reason.includes('Visible floating hint'))
+  assert.deepEqual(mixed.steps.map(step => step.ok), [false, false, true, false, true, true])
+  const viewportOverflow = await runBrowserCheck(url, {
+    path: '/viewport-overflow', expectText: 'Page-level message', mobileShot: false,
+  }, path.join(output, 'viewport-overflow.png'))
+  assert.equal(viewportOverflow.outcome, 'passed', viewportOverflow.reason)
+  const bodyOverflow = await runBrowserCheck(url, {
+    path: '/body-overflow', expectText: 'Page-level message', mobileShot: false,
+  }, path.join(output, 'body-overflow.png'))
+  assert.equal(bodyOverflow.outcome, 'failed')
+  assert.match(bodyOverflow.reason, /Page-level message/)
   console.log('Rendered text verified across delayed actions, concealed boxes and duplicate messages.')
 } finally {
   server.closeAllConnections()
