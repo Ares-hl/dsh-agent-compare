@@ -903,9 +903,13 @@ try {
   check(await storageB.locator('body').evaluate(() => !document.cookie.includes('ac_storage=') && localStorage.getItem('ac_storage') === null && sessionStorage.getItem('ac_storage') === null), 'cookies, local storage and session storage must not cross to the other candidate')
   // Third-party policy may deny embedded cookies entirely. A direct tab must
   // still prove usable first-party cookies and reject a shared parent domain.
-  const [cookieTab] = await Promise.all([page.context().waitForEvent('page'), page.locator('.ac-card').nth(0).locator('a.ac-preview-open').click()])
+  await page.bringToFront()
+  const directPreview = page.locator('.ac-card').nth(0).locator('a.ac-preview-open')
+  const [cookieTab] = await Promise.all([page.context().waitForEvent('page'), directPreview.click({ noWaitAfter: true })])
   try {
-    await cookieTab.goto(await page.locator('.ac-card iframe').nth(0).getAttribute('src'))
+    const previewHost = new URL(await directPreview.getAttribute('href')).hostname
+    await cookieTab.waitForURL(url => url.hostname === previewHost)
+    check(await cookieTab.evaluate(() => window.opener === null), 'the newly opened direct preview must not have an opener')
     const cookieA = await cookieTab.evaluate(() => { document.cookie='ac_top=only_a; Path=/; SameSite=Lax';document.cookie='ac_parent=shared; Domain=localhost; Path=/; SameSite=Lax';return { own:document.cookie.includes('ac_top=only_a'),parent:document.cookie.includes('ac_parent=') } })
     check(cookieA.own && !cookieA.parent, 'the direct preview must store its own HTTP cookie and reject a shared localhost parent domain: ' + JSON.stringify(cookieA))
     await cookieTab.goto(await page.locator('.ac-card iframe').nth(1).getAttribute('src'))
@@ -1241,6 +1245,16 @@ try {
   await page.waitForFunction(() => document.querySelector('.ac-file-text')?.textContent.includes('count_words.py'))
   await page.evaluate(async () => { window.__resumePlannedResponse(); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))) })
   check((await written.locator('.ac-file-text').innerText()).includes('count_words.py'), 'a late file read must keep the contents of the currently selected file')
+  await page.evaluate(() => window.__sessionPlans.push({ method: 'candidateFile', error: '文件暂时无法读取' }))
+  await written.getByRole('button', { name: 'README.md', exact: true }).click()
+  const retryFile = written.getByRole('button', { name: '重新读取文件', exact: true })
+  await retryFile.waitFor()
+  check(await written.getByRole('button', { name: '复制文件内容', exact: true }).count() === 0, 'a failed file read must not offer copying the previously selected file')
+  await retryFile.press('Enter')
+  check(await written.getByRole('button', { name: 'README.md', exact: true }).evaluate(file => file === document.activeElement), 'retrying a file returns keyboard focus to the selected path')
+  await page.waitForFunction(() => document.querySelector('.ac-file-text')?.textContent?.includes('README.md'))
+  const reloadedFile = (await requests('candidateFile')).at(-1).body
+  check(reloadedFile.label === 'B' && reloadedFile.path === 'README.md', 'retrying a failed read must reload the selected file from that candidate in place')
   check(!/\+\d+ −\d+/.test(await page.locator('[role="dialog"]').innerText()), 'blind review must still hide change sizes')
   await page.screenshot({ path: path.join(output, 'folder-results.png') })
   await page.getByRole('button', { name: '选 B', exact: true }).click()
@@ -1379,9 +1393,23 @@ try {
   await page.waitForFunction(() => window.__requests.some(r => r.method === 'explain'))
   check((await requests('explain')).at(-1)?.body.reasons?.join() === 'layout', 'a reason chip saves that reason for the picked version')
   check((await requests('explain')).at(-1)?.body.pick === 'C', 'a delayed explanation must identify the version it belongs to')
-  // Quick taps are not lost while a save is running; they are saved together.
-  await why.getByRole('button', { name: '更简洁', exact: true }).click()
-  await why.getByRole('button', { name: '交互手感', exact: true }).click()
+  // Position both pointers before tapping. Separate locator clicks can spend
+  // the whole debounce interval waiting for actionability on loaded runners.
+  const simpleReason = why.getByRole('button', { name: '更简洁', exact: true })
+  const interactionReason = why.getByRole('button', { name: '交互手感', exact: true })
+  await simpleReason.scrollIntoViewIfNeeded()
+  const simpleBox = await simpleReason.boundingBox()
+  const interactionBox = await interactionReason.boundingBox()
+  await why.evaluate(element => {
+    window.__reasonTapTimes = []
+    element.addEventListener('click', event => {
+      if (event.isTrusted) window.__reasonTapTimes.push(performance.now())
+    }, { capture: true })
+  })
+  await page.mouse.click(simpleBox.x + simpleBox.width / 2, simpleBox.y + simpleBox.height / 2)
+  await page.mouse.click(interactionBox.x + interactionBox.width / 2, interactionBox.y + interactionBox.height / 2)
+  const tapTimes = await page.evaluate(() => window.__reasonTapTimes)
+  check(tapTimes.length === 2 && tapTimes[1] - tapTimes[0] < 450, 'two trusted reason taps reach the browser within the debounce window')
   await page.waitForFunction(() => window.__requests.filter(r => r.method === 'explain').at(-1)?.body.reasons?.join() === 'layout,interaction,simple')
   check((await requests('explain')).length === 2, 'two quick taps make one save')
   await why.getByRole('button', { name: '交互手感', exact: true }).click()

@@ -587,6 +587,7 @@ export const messages: Readonly<Record<string, string>> = {
   "{0} 的页面": "Page of {0}",
   "文件列表": "File list",
   "正在读取文件…": "Reading the file…",
+  "重新读取文件": "Retry reading file",
   "这一版没有写文件": "This version wrote no files",
   "这一版删除了这个文件": "This version deleted this file",
   "二进制或过大的文件（{0}），不在这里显示": "Binary or large file ({0}), not shown here",
