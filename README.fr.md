@@ -27,7 +27,7 @@
 
 **鲸挑细选 · AgentCompare** est un plugin de comparaison pour [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH), installé sous le nom `dsh-agent-compare`. Envoyez une demande dans la conversation principale, comparez 2 à 4 réponses, fichiers ou pages exécutables, puis gardez la version qui correspond à votre idée. Il fonctionne dans **DSH Desktop + Web**, avec une interface en chinois ou en anglais.
 
-<p align="center"><a href="#demo">Voir la démo de 45 secondes</a> · <a href="#install">Installer sur Desktop ou Web</a> · <a href="#support">Vérifier la compatibilité</a></p>
+<p align="center"><a href="#demo">Voir une comparaison réelle</a> · <a href="#install">Installer sur Desktop ou Web</a> · <a href="#support">Vérifier la compatibilité</a></p>
 
 <a id="demo"></a>
 <a id="voir-une-course-des-gros-poissons-en-entier"></a>
@@ -36,17 +36,15 @@
 
 ## Voir une comparaison en action
 
-[![Candidats contrôlés dans un hôte réel : baleines, étapes, quatre pages, raisons, enregistrement et suite.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/1edf6ec2d1be76a45ef3827795be7ceaafc982c9/assets/readme/comparison-quicklook.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4)
+[![Deux boutiques s’affichent côte à côte dans DSH. Une recherche dans l’une conserve les résultats de l’autre.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-Enregistrement avec des candidats contrôlés dans un véritable hôte DSH : baleines et étapes en direct, pages interactives, choix de C avec ses raisons, enregistrement puis retour à la conversation. Les attentes sont coupées ; le reste est à vitesse réelle.
+**Enregistré avec la version 3.5.1.** Lancez la comparaison dans une conversation, essayez les deux pages, choisissez à l’aveugle, puis vérifiez et confirmez l’adoption. Rouvrez ensuite la comparaison dans l’historique pour annuler l’adoption. La vidéo utilise des candidats locaux contrôlés et coupe les temps d’attente.
 
-[Vidéo complète · 45 secondes](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4) · [Conditions et résultats](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md) · [GIF complet](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-preview.gif)
-
-Ces captures et animations montrent des candidats contrôlés dans un véritable hôte DSH. Elles présentent l’interface et le parcours réels ; qualité et durée du modèle sont décrites séparément.
+[Démonstration complète · 26 secondes](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [Conditions d’enregistrement et démonstration précédente à quatre versions](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
 
 [![Interface DSH réelle : essayez les deux pages côte à côte avant le choix à l’aveugle. Les deux ont passé les mêmes vérifications.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
-Utilisez directement les quatre pages et lisez chaque réponse à côté du résultat. Ouvrez Steps pour consulter les réflexions et appels d’outils fournis par l’hôte.
+La vidéo montre deux versions. Vous pouvez en lancer de deux à quatre, utiliser leurs pages ou ouvrir les étapes pour consulter l’activité de l’environnement.
 
 <details>
 <summary>La comparaison en quatre étapes</summary>

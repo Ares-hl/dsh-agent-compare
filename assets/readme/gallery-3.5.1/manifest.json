@@ -100,5 +100,40 @@
       "bytes": 82298,
       "sha256": "26fa1fce1a48a9e93b7f9182143720de925a50ea4e7b91c62674209494ae7817"
     }
-  ]
+  ],
+  "motion": {
+    "capturePackageVersion": "3.5.1",
+    "runtimeSource": "3021f6ed037ea524d250d0ed6fea937a129502b7",
+    "runtimeArchiveSha256": "ae5f95d3b6108c77f55cc97b428f0b419f8e23cc0a6cae23d06b015c231dbc2c",
+    "hostVersion": "0.2.2-rc.5",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "externalModelRequests": 0,
+    "hostRestart": true,
+    "privatePathsHidden": true,
+    "gifPlaysOnce": true,
+    "files": [
+      {
+        "file": "comparison-demo.mp4",
+        "sha256": "a94176330686be733402ade997eb121f4838129f1d7b1b0f7863e50a27e2666b",
+        "bytes": 1762960,
+        "width": 1280,
+        "height": 800,
+        "seconds": 25.666667,
+        "path": "assets/readme/gallery-3.5.1/comparison-demo.mp4"
+      },
+      {
+        "file": "comparison-preview.gif",
+        "sha256": "cf39b53307e0b70883b5ba3e464adc5d059f0d8b098f25b1b75a2b72bad71c6c",
+        "bytes": 1741836,
+        "width": 960,
+        "height": 600,
+        "seconds": 4.58,
+        "frames": 55,
+        "path": "assets/readme/gallery-3.5.1/comparison-preview.gif"
+      }
+    ]
+  }
 }

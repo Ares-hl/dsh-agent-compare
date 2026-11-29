@@ -27,7 +27,7 @@
 
 **鲸挑细选 · AgentCompare**는 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)(DSH)의 비교 플러그인이며 설치 이름은 `dsh-agent-compare`입니다. 주 대화에서 한 번 요청하고 2~4개 답변, 파일 또는 실행 가능한 페이지를 비교해 생각에 가장 잘 맞는 버전을 선택하세요. **DSH Desktop + Web**을 지원하며 제품 UI는 중국어와 영어로 전환할 수 있습니다.
 
-<p align="center"><a href="#demo">45초 데모 보기</a> · <a href="#install">Desktop 또는 Web에 설치</a> · <a href="#support">호환성 확인</a></p>
+<p align="center"><a href="#demo">실제 비교 보기</a> · <a href="#install">Desktop 또는 Web에 설치</a> · <a href="#support">호환성 확인</a></p>
 
 <a id="demo"></a>
 <a id="大肥鱼赛马-한-판-전체-보기"></a>
@@ -36,17 +36,15 @@
 
 ## 비교 흐름을 데모로 보기
 
-[![실제 호스트의 고정 후보: 고래와 단계, 네 페이지, 선택 이유, 저장 후 대화 계속.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/1edf6ec2d1be76a45ef3827795be7ceaafc982c9/assets/readme/comparison-quicklook.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4)
+[![DSH에서 쇼핑 페이지 두 개를 나란히 표시하고, 한쪽에서 검색해도 다른 쪽 결과는 유지합니다.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-실제 DSH 호스트에서 고정 후보를 사용한 녹화입니다. 고래와 실시간 단계, 페이지 조작, 이유를 포함한 C 선택, 저장 후 주 대화로 돌아오는 과정을 보여 줍니다. 대기 구간은 편집했고 나머지는 원래 속도입니다.
+**3.5.1 실제 녹화.** 대화에서 비교를 시작하고 두 페이지를 써 본 뒤 블라인드로 선택합니다. 변경 사항을 검토해 적용하고, 기록에서 다시 열어 적용을 취소합니다. 로컬 고정 후보를 사용했으며 대기 시간은 잘라냈습니다.
 
-[전체 영상 · 45초](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4) · [녹화 조건과 결과](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md) · [전체 GIF](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-preview.gif)
-
-다음 이미지와 애니메이션은 실제 DSH 호스트에서 고정 후보를 실행한 화면입니다. 실제 UI와 작업 흐름을 보여 주며, 외부 모델의 품질·속도 측정과 구분합니다.
+[전체 시연 · 26초](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [녹화 조건과 이전의 4개 버전 시연](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
 
 [![실제 DSH 화면에서 블라인드 선택 전에 두 페이지를 나란히 사용해 봅니다. 두 버전 모두 공통 검사를 통과했습니다.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
-네 페이지를 직접 조작하고 각 답변을 페이지와 함께 볼 수 있습니다. Steps를 열면 호스트가 제공한 생각과 도구 호출을 확인할 수 있습니다.
+시연은 두 버전으로 진행합니다. 실제로는 2~4개 버전을 실행하고, 페이지를 직접 써 보거나 단계에서 호스트의 동작을 확인할 수 있습니다.
 
 <details>
 <summary>비교 과정 네 단계</summary>

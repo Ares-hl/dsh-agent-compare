@@ -30,7 +30,7 @@
 
 **鲸挑细选 · Agent Compare** 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的比较插件，安装名为 `dsh-agent-compare`。在主对话里，把同一需求交给 2–4 个版本，比较回答、文件或可运行网页，再选出更符合你想法的一版。支持 **DSH Desktop + Web**，产品界面可切换中文和 English。
 
-<p align="center"><a href="#demo">看 45 秒演示</a> · <a href="#install">安装到 Desktop / Web</a> · <a href="#support">查兼容范围</a></p>
+<p align="center"><a href="#demo">看真实比较演示</a> · <a href="#install">安装到 Desktop / Web</a> · <a href="#support">查兼容范围</a></p>
 
 <a id="demo"></a>
 <a id="看一场完整的大肥鱼赛马"></a>
@@ -39,17 +39,15 @@
 
 ## 先看一次完整比较
 
-[![真实宿主固定候选演示：蓝鲸与步骤、四版页面、选择理由和保存后继续。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/1edf6ec2d1be76a45ef3827795be7ceaafc982c9/assets/readme/comparison-quicklook.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4)
+[![DSH 并排显示两版商店网页，搜索一版时另一版仍保留原结果。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-真实 DSH 宿主中的固定候选演示：从蓝鲸工作、展开步骤，到体验页面、选择 C 并说明理由，再保存结果、继续主对话。视频剪去等待，其余按原速播放。
+**3.5.1 实拍。** 在主对话发起比较，试用两版网页，盲选后审查并确认采用，再从历史记录打开并撤销。录制使用本地固定候选，剪去了等待，操作按原速播放。
 
-[完整视频 · 45 秒](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4) · [录制条件与结果](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md) · [完整 GIF](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-preview.gif)
-
-下面的截图与动图来自真实 DSH 宿主中的固定候选。它们展示实际界面与操作流程；模型生成质量、耗时和 UI 演示分开说明。
+[完整演示 · 26 秒](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [录制条件与四版历史演示](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
 
 [![真实 DSH 界面：盲选前并排操作两版网页，两版均通过共同验收。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
-四版页面可以直接操作，回复与页面同等呈现；展开「过程」还能看到思考与工具调用。
+演示用两版呈现操作。实际使用时可选 2–4 版，直接操作页面，或展开「过程」查看宿主提供的步骤。
 
 <details>
 <summary>四步比较流程</summary>

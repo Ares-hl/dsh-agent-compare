@@ -92,5 +92,29 @@ for (const view of gallery.supplementary ?? []) {
   assert.equal(bytes.length, view.bytes)
   assert.equal(createHash('sha256').update(bytes).digest('hex'), view.sha256)
 }
+const motion = gallery.motion
+assert.equal(motion.capturePackageVersion, pkg.version)
+assert.match(motion.runtimeSource, /^[a-f0-9]{40}$/)
+assert.match(motion.runtimeArchiveSha256, /^[a-f0-9]{64}$/)
+assert.equal(motion.hostRestart, true)
+assert.equal(motion.privatePathsHidden, true)
+assert.equal(motion.gifPlaysOnce, true)
+assert.equal(motion.files.length, 2)
+assert.deepEqual(motion.files.map(file => file.file).sort(), ['comparison-demo.mp4', 'comparison-preview.gif'])
+for (const file of motion.files) {
+  assert.equal(file.path, 'assets/readme/gallery-3.5.1/' + file.file)
+  const bytes = await localFile(file.path)
+  assert.equal(bytes.length, file.bytes)
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256)
+  if (file.file.endsWith('.gif')) {
+    assert.match(bytes.toString('ascii', 0, 6), /^GIF8[79]a$/)
+    assert.deepEqual([bytes.readUInt16LE(6), bytes.readUInt16LE(8)], [file.width, file.height])
+    assert.ok(file.seconds > 0 && file.seconds <= 5)
+    assert.ok(!bytes.includes('NETSCAPE2.0'), 'The inline preview must not loop')
+  } else {
+    assert.equal(bytes.toString('ascii', 4, 8), 'ftyp')
+    assert.ok(file.seconds > 20 && file.seconds < 30)
+  }
+}
 assert.ok(pkg.files.includes('assets') && pkg.files.includes('screenshots.json'))
 console.log(JSON.stringify({ package: pkg.name, version: pkg.version, bundle: true, prebuiltEntries: true, icon, screenshots: screenshots.length, illustrations: 2, runtimeCaptures: 6, galleryCaptureVersion: gallery.capturePackageVersion, galleryCaptureSource: gallery.runtimeSource, archivedCaptureVersion: evidence.packageVersion }))

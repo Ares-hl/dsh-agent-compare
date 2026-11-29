@@ -27,7 +27,7 @@
 
 **鲸挑细选 · AgentCompare**, [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) için `dsh-agent-compare` olarak kurulan bir karşılaştırma eklentisidir. Ana sohbette tek bir görev gönderin; 2–4 yanıtı, dosyayı veya çalıştırılabilir sayfayı karşılaştırın, ardından fikrinize en uygun sürümü seçip saklayın. Çince ve İngilizce arayüzlerle **DSH Desktop + Web** üzerinde çalışır.
 
-<p align="center"><a href="#demo">45 saniyelik demoyu izle</a> · <a href="#install">Desktop veya Web'e kur</a> · <a href="#support">Uyumluluğu kontrol et</a></p>
+<p align="center"><a href="#demo">Gerçek bir karşılaştırma izle</a> · <a href="#install">Desktop veya Web'e kur</a> · <a href="#support">Uyumluluğu kontrol et</a></p>
 
 <a id="demo"></a>
 <a id="watch-a-whole-big-fat-fish-race"></a>
@@ -36,17 +36,15 @@
 
 ## Karşılaştırmayı iş başında görün
 
-[![Gerçek bir ortamda kontrollü adaylar: balinalar ve adımlar, dört sayfa, seçim gerekçeleri, kaydet ve devam et.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/1edf6ec2d1be76a45ef3827795be7ceaafc982c9/assets/readme/comparison-quicklook.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4)
+[![DSH’de iki mağaza sayfası yan yana. Birinde arama yapmak diğerindeki sonuçları değiştirmiyor.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-Gerçek bir DSH ortamında kontrollü aday kaydı: balinalar ve canlı adımlar, etkileşimli sayfalar, gerekçeleriyle C seçimi, ardından sonucu kaydedip sohbete devam etme. Bekleme süreleri kesilmiştir; kalan görüntüler özgün hızında oynatılır.
+**3.5.1 ile kaydedildi.** Karşılaştırmayı sohbetten başlatın, iki sayfayı da deneyin ve kör seçim yapın. Değişiklikleri inceleyip uygulamayı onaylayın. Daha sonra kaydı geçmişten açıp uygulamayı geri alın. Kayıtta kontrollü yerel adaylar kullanıldı ve bekleme süreleri kesildi.
 
-[Tam video · 45 saniye](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4) · [Kayıt koşulları ve sonuçlar](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md) · [Tam GIF](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-preview.gif)
-
-Bu ekran görüntüleri ve animasyonlar gerçek bir DSH ortamındaki kontrollü adayları gösterir. Gerçek arayüzü ve iş akışını sergilerler; model kalitesi ve zamanlama ayrıca açıklanmıştır.
+[Tam gösterim · 26 saniye](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [Kayıt koşulları ve önceki dört sürümlü gösterim](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
 
 [![Gerçek DSH arayüzünde kör seçimden önce iki sayfayı yan yana deneyin. İkisi de ortak kontrollerden geçti.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
-Her yanıtın kendi sayfasıyla eşit konumda gösterildiği dört sayfanın tamamını doğrudan kullanın. Ortamın sağladığı düşünceleri ve araç çağrılarını incelemek için Adımlar'ı (Steps) açın.
+Gösterimde iki sürüm var. 2–4 sürüm çalıştırabilir, sayfaları kullanabilir veya Adımlar bölümünde ana uygulamanın bildirdiği etkinlikleri görebilirsiniz.
 
 <details>
 <summary>Dört adım</summary>

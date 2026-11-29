@@ -8,6 +8,8 @@ Try two live pages in the DSH conversation, make a blind pick, then review chang
 
 Six screenshots come from an isolated DSH Web installation of 3.5.1. Each controlled candidate passed type checking, a build and interactive browser checks. The overview and workflow are illustrations.
 
+[实拍流程短片 · 26 秒 / Recorded walkthrough · 26 seconds](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
+
 ## 让同一想法，长出更多实现方案！ / One idea. More ways to bring it to life.
 
 ![让同一想法，长出更多实现方案！ / One idea. More ways to bring it to life.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/01-overview.png)
