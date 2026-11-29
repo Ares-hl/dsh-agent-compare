@@ -11,6 +11,7 @@
  */
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CSS } from './styles.js'
+import { readApiResponse } from './api-response.js'
 import type { Route, Setup, Cand, Run, CopyPlan, ListResult, ModelItem } from './model.js'
 import { PIPELINE, STAGE_TEXT, ERROR_STAGE, STATE_TEXT, ACTIVE, LIVE_POLL, REVEALED, fmt, elapsed, busyStage, routeText, when, StagePill, Track, Checks, Verdict } from './candidate-evidence.js'
 import { t, currentLocale, localeSnapshot, subscribeLocale } from './i18n.js'
@@ -37,9 +38,7 @@ interface ClientCtx { slots: SlotsLike; effect?(fn: () => () => void): void }
 async function call<T>(method: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   const url = new URL(`agent-compare/api/${method}`, document.baseURI.replace(/[?#].*$/, '').replace(/[^/]*$/, ''))
   const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...(signal ? { signal } : {}) })
-  const env = (await res.json()) as { ok: boolean; value?: T; error?: string; code?: string }
-  if (!env.ok) throw Object.assign(new Error(env.error ?? `HTTP ${res.status}`), { code: env.code })
-  return env.value as T
+  return readApiResponse<T>(res)
 }
 // ---- tiny shared store: which session's sheet is open, optionally on one run ----
 type Tab = 'history' | 'guide'
@@ -527,7 +526,7 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     {p.mode === 'cross-model' && <div className="ac-models" role="group" aria-label={t("各版模型")}>{slots.map((slot, i) => <label key={i}><span className="ac-style-badge" aria-hidden="true">{blind ? i + 1 : LABELS[i]}</span><select aria-label={t("第 {0} 个模型", { 0: i + 1 })} disabled={loading || busy} value={slot.model ? `${slot.provider}/${slot.model}` : ''} onChange={e => { const item = models.find(m => `${m.provider}/${m.id}` === e.target.value); const next = slots.map((value, at) => at === i ? (item ? { provider: item.provider, model: item.id } : {}) : value); saveMode(sessionId, { ...p, versions, models: next }) }}><option value="">{t("选择已配置的模型")}</option>{models.map(m => <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`} disabled={slots.some((other, at) => at !== i && other.provider === m.provider && other.model === m.id)}>{m.name} · {m.providerName}</option>)}</select></label>)}
       {loading ? <span className="ac-meta" role="status">{t("正在读取模型…")}</span> : modelError ? <span className="ac-meta" role="alert">{modelError} <button className="ac-text-btn" onClick={() => { void loadModels() }}>{t("重试模型列表")}</button></span> : models.length < versions ? <span className="ac-meta">{t("当前可读取的模型不足 {0} 个，可减少版本数，或使用同一模型的不同风格。", { 0: versions })}</span> : null}</div>}
     <div className="ac-meta ac-settings-facts">
-      {p.mode === 'same-model' && <span>{t("当前模型：")}{routeText(setup?.current) || (setup ? t("请先在输入框右下角选择模型") : t("正在读取…"))}</span>}
+      {p.mode === 'same-model' && <span>{t("当前模型：")}{routeText(setup?.current) || (setup ? t("请先在输入框右下角选择模型") : setupError ? t("暂时读不到模型") : t("正在读取…"))}</span>}
       {setup?.project?.path ? <ProjectDirectory path={setup.project.path} /> : null}
       {versions > 2 && <span className="ac-usage-hint">{t("生成 {0} 个候选。实际用量取决于任务和模型。", { 0: versions })}</span>}
       <StyleHabit load={() => call<{ comparisons: number; styles: StyleStat[] }>('styleStats', { sessionId })} />

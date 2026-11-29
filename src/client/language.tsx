@@ -1,6 +1,8 @@
 import React, { useState, useSyncExternalStore } from 'react'
 import { currentLocale, languagePreference, localeSnapshot, setLanguagePreference, subscribeLocale, t, translatedDiagnostic, type LocalePreference } from './i18n.js'
 
+import { localizeResponseProblem } from './api-response.js'
+
 export function LanguageControl({ compact = false }: { compact?: boolean }): React.ReactElement {
   useSyncExternalStore(subscribeLocale, localeSnapshot, localeSnapshot)
   return <label className={`ac-language${compact ? ' compact' : ''}`} title={t('语言设置只影响界面，不修改应用或记录。')}>
@@ -14,7 +16,7 @@ export function LanguageControl({ compact = false }: { compact?: boolean }): Rea
 export function Diagnostic({ text }: { text?: string }): React.ReactElement | null {
   const [expanded, setExpanded] = useState(false)
   if (!text) return null
-  const translated = translatedDiagnostic(text)
+  const translated = localizeResponseProblem(text) ?? translatedDiagnostic(text)
   if (translated !== undefined) return <span>{translated}</span>
   return <span className="ac-diagnostic" lang={currentLocale()}>
     <span>{t('查看原始诊断以了解详情。')}</span>{' '}
