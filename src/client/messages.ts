@@ -15,6 +15,8 @@ export const messages: Readonly<Record<string, string>> = {
   "改动了验收相关文件；详细路径在揭晓后显示": "Changed files that define the checks; paths appear after the reveal",
   "验收过程中副本多出了未封存的改动；详细路径在揭晓后显示": "The copy gained unsealed changes during checks; paths appear after the reveal",
   "Agent 没有改动任何文件。": "The agent did not change any files.",
+  "超出生成时间预算（{0} 分钟）时还没有改动任何文件。": "No files had changed when the {0}-minute generation limit was reached.",
+  "Agent 没有正常结束（{0}），也没有改动任何文件。": "The agent did not finish normally ({0}) and changed no files.",
   "比较服务正在停止，请等待宿主重新启动后再试": "The comparison service is stopping. Try again after the host restarts.",
   "比较或副本内容在确认后发生变化，尚未删除副本。请重新查看清单。": "The comparison or its copies changed after confirmation, so nothing was deleted. Review the list again.",
   "多个模型模式需要选择互不相同的模型": "A cross-model comparison needs a different model for each candidate.",

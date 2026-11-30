@@ -15,6 +15,18 @@ export function LanguageControl({ compact = false }: { compact?: boolean }): Rea
 
 /** A known first line followed by the service's own words, which are shown as written. */
 const SERVICE_SAID = /^([^\n]+)\n模型服务返回：([\s\S]+)$/
+/** Backend facts with a number or a reason in them; the interface has a template for each. */
+const FACT_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^超出生成时间预算（(\d+) 分钟）时还没有改动任何文件。$/, '超出生成时间预算（{0} 分钟）时还没有改动任何文件。'],
+  [/^Agent 没有正常结束（([^）]+)），也没有改动任何文件。$/, 'Agent 没有正常结束（{0}），也没有改动任何文件。'],
+]
+function factText(text: string): string | undefined {
+  for (const [pattern, template] of FACT_PATTERNS) {
+    const m = pattern.exec(text)
+    if (m) return t(template, { 0: m[1]! })
+  }
+  return undefined
+}
 
 export function Diagnostic({ text }: { text?: string }): React.ReactElement | null {
   const [expanded, setExpanded] = useState(false)
@@ -22,7 +34,7 @@ export function Diagnostic({ text }: { text?: string }): React.ReactElement | nu
   const said = SERVICE_SAID.exec(text)
   const lead = said ? translatedDiagnostic(said[1]!) : undefined
   if (said && lead !== undefined) return <span>{lead}{t(' 模型服务返回：')}<code className="ac-service-said">{said[2]}</code></span>
-  const translated = localizeResponseProblem(text) ?? translatedDiagnostic(text)
+  const translated = localizeResponseProblem(text) ?? factText(text) ?? translatedDiagnostic(text)
   if (translated !== undefined) return <span>{translated}</span>
   return <span className="ac-diagnostic" lang={currentLocale()}>
     <span>{t('查看原始诊断以了解详情。')}</span>{' '}

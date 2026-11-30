@@ -57,6 +57,9 @@ describe('blind public evidence', () => {
   it('retains the factual no-change explanation without the candidate quotation', () => {
     const r = record(); r.candidates[0]!.error = { stage: 'sealing', message: 'Agent 没有改动任何文件。\nAgent 的说明：identity-canary' }
     expect(publicView(r).candidates[0]?.error?.message).toBe('Agent 没有改动任何文件。')
+    // Without the version's own words, the factual no-change line is kept as well.
+    r.candidates[0]!.error = { stage: 'sealing', message: '超出生成时间预算（5 分钟）时还没有改动任何文件。' }
+    expect(publicView(r).candidates[0]?.error?.message).toBe('超出生成时间预算（5 分钟）时还没有改动任何文件。')
   })
   it('names a model service failure before the reveal and keeps the service words for after it', () => {
     const r = record(); r.candidates[0]!.error = { stage: 'generating', message: `${MODEL_FAILURE}\n模型服务返回：SERVER · 500: identity-canary is overloaded` }

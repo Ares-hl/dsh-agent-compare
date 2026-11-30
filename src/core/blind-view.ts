@@ -23,6 +23,8 @@ function errorOf(error: StageError | undefined): StageError | undefined {
   // The no-change message is produced by the sealer; candidate prose follows
   // a distinct separator. Keep its factual first part without the explanation.
   if (error.stage === 'sealing' && error.message.includes('\nAgent 的说明：')) return { ...error, message: error.message.split('\nAgent 的说明：')[0]! }
+  // "Nothing was written by the time limit" and similar no-change facts are the same for every style.
+  if (error.stage === 'sealing' && error.message.split('\n')[0]!.includes('没有改动任何文件')) return { ...error, message: error.message.split('\n')[0]! }
   // A model service failure is the same fact for every style; the service's own
   // words can name the model, so they wait for the reveal.
   if (error.stage === 'generating' && error.message.startsWith(MODEL_FAILURE)) return { stage: error.stage, message: `${MODEL_FAILURE}服务的原始返回在揭晓后显示。` }
