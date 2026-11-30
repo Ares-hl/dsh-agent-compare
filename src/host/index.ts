@@ -15,6 +15,7 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import manifest from '../../package.json' with { type: 'json' }
@@ -23,6 +24,7 @@ import {
   type PickReason, type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type CandidateLabel, type RunRecord, type Usage,
 } from '../core/index.ts'
 import { identitiesShown } from '../core/run-view.ts'
+import { sourceMissing } from '../core/copy-resources.ts'
 import { EMPTY_TRACE, traceView } from '../core/trace.ts'
 import { traceOf } from './trace.ts'
 import { commandResultText, parseAbInput } from './conversation.ts'
@@ -202,6 +204,9 @@ export function turnFailure(events: readonly SessionEvent[]): string | undefined
   const text = [code, message].filter(Boolean).join(' · ')
   return text ? text.slice(0, 300) : undefined
 }
+
+/** The conversation's folder no longer exists; the settings strip says so instead of failing. */
+export const FOLDER_MISSING = '找不到这个对话的文件夹，它可能已被移动或删除。请在 DSH 中打开现有文件夹里的对话。'
 
 /** The /ab command was stopped before the comparison was admitted. */
 export const COMMAND_STOPPED = '比较在开始前停止了：这条命令被中断（例如页面关闭、刷新或点了停止），没有创建任何副本。请重新发送需求。'
@@ -610,6 +615,9 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
    * before showing anything, so no model is asked.
    */
   const describeProject = async (cwd: string | undefined): Promise<ProjectDescription> => {
+    // A conversation outlives its folder: a moved or deleted folder is a state
+    // to explain, not a server error.
+    if (cwd?.trim() && !existsSync(path.resolve(cwd))) return { path: path.resolve(cwd), supported: false, workspace: 'folder', reason: FOLDER_MISSING }
     const workspace = await resolveWorkspace(cwd)
     if (workspace.kind === 'folder') return { path: workspace.folder ?? '', supported: true, workspace: 'folder', canEnableGit: workspace.folder !== undefined }
     const dir = workspace.projectPath ? path.join(workspace.root, ...workspace.projectPath.split('/')) : workspace.root
@@ -655,7 +663,9 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     },
     async list(b) {
       const page = await historyPage(store, b)
-      return { ...page, runs: await Promise.all(page.runs.map(present)), isolation: runner.isolation }
+      // Copies of a deleted source can never be adopted again; history points them out so they can be released.
+      const orphaned = async (record: RunRecord): Promise<boolean> => !record.copiesReleasedAt && record.isolation === 'own-root' && existsSync(store.copies(record.runId)) && await sourceMissing(record.baseline.repoRoot).catch(() => false)
+      return { ...page, runs: await Promise.all(page.runs.map(async record => ({ ...(await present(record) as object), ...(await orphaned(record) ? { copiesOrphaned: true } : {}) }))), isolation: runner.isolation }
     },
     /** Recent visible conversation entries the user can tick for both candidates. */
     async contextEntries(b, signal) {

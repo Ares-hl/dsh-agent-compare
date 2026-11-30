@@ -235,7 +235,7 @@ export const SURFACES = `/* the workspace: one step deeper than the glass on it,
 .ac-why-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .ac-why-note{height:28px;min-width:200px;max-width:min(320px,100%);border:0;border-radius:999px;padding:0 12px;color:var(--ac-fg);font:inherit;font-size:12px}
 .ac-why-note:focus-visible{outline:2px solid var(--ac-v-brand);outline-offset:1px}
-.ac-hrow-why{color:var(--ac-v-ink);font-weight:600}.ac-why>.ac-meta{flex-basis:100%}.ac-why.said>.ac-meta{color:var(--ac-v-ink)}
+.ac-hrow-why{color:var(--ac-v-ink);font-weight:600}.ac-hrow-orphan{color:var(--ac-warn)}.ac-why>.ac-meta{flex-basis:100%}.ac-why.said>.ac-meta{color:var(--ac-v-ink)}
 @media(max-width:600px){.ac-why{margin:10px 12px 0}.ac-why-note{min-width:0;flex:1 1 160px}.ac-why-link{display:none}}
 @media(max-width:600px){.ac-sheet{border-radius:22px 22px 0 0}.ac-action-dock{margin:4px 10px 0;border-radius:20px}.ac-action-dock>.ac-bar{padding:10px 12px}}
 `

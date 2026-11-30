@@ -125,7 +125,7 @@ function withVersions(p: AbPreferences, versions: number): AbPreferences {
   return { ...p, versions, styles: stylesFor(versions, p.styles), models }
 }
 /** Selected messages stay in this conversation's composer memory until submission. */
-interface AbMode { preferences: AbPreferences; version: number; loaded: boolean; loading: boolean; collapsed: boolean; saving: number; runId?: string; refreshVersion?: number; dismissedRunId?: string; autoCollapsedRunId?: string; contextSelection: SelectedMessage[]; error?: string; saveError?: string; pending: Promise<void>; listeners: Set<() => void> }
+interface AbMode { preferences: AbPreferences; version: number; loaded: boolean; loading: boolean; collapsed: boolean; saving: number; runId?: string; refreshVersion?: number; dismissedRunId?: string; autoCollapsedRunId?: string; contextSelection: SelectedMessage[]; error?: string; saveError?: string; submitError?: string; pending: Promise<void>; listeners: Set<() => void> }
 const modes = new Map<string, AbMode>()
 const registeredShells = new WeakSet<InputShell>()
 function modeFor(sessionId: string): AbMode {
@@ -198,7 +198,7 @@ function useAbMode(sessionId: string): AbMode {
   useEffect(() => { if (!mode.loaded && !mode.loading) void loadMode(sessionId) }, [mode, sessionId])
   return mode
 }
-async function executeComparison(sessionId: string, task: string, example = false): Promise<{ kind: 'success' | 'error'; text?: string }> {
+async function startComparison(sessionId: string, task: string, example = false): Promise<{ kind: 'success' | 'error'; text?: string }> {
   const mode = modeFor(sessionId)
   const preferences = mode.preferences
   if (!mode.loaded) return { kind: 'error', text: t("比较设置尚未读取，请稍后重试") }
@@ -232,10 +232,26 @@ async function executeComparison(sessionId: string, task: string, example = fals
   }
   return outcome
 }
+/**
+ * Start a comparison from the composer. A new conversation has no transcript
+ * to hold the command's error card, and DSH keeps the draft without saying
+ * why, so a refusal is also shown beside the settings until dismissed.
+ */
+async function executeComparison(sessionId: string, task: string, example = false, announce = false): Promise<{ kind: 'success' | 'error'; text?: string }> {
+  const mode = modeFor(sessionId)
+  if (mode.submitError !== undefined) { delete mode.submitError; publishMode(mode) }
+  // Callers with their own error display (the example button, the guide, a rerun) do not announce.
+  if (!announce) return startComparison(sessionId, task, example)
+  let outcome: { kind: 'success' | 'error'; text?: string }
+  try { outcome = await startComparison(sessionId, task, example) }
+  catch (error) { mode.submitError = (error as Error).message || t("比较未能进入会话"); publishMode(mode); throw error }
+  if (outcome.kind === 'error') { mode.submitError = outcome.text || t("比较未能进入会话"); publishMode(mode) }
+  return outcome
+}
 function enterMode(sessionId: string): boolean {
   const shell = inputShell(sessionId), state = inputSnapshot(sessionId)
   if (typeof shell?.beginCommand !== 'function' || !state || !['plain', 'claimed'].includes(state.phase) || (state.claim && state.claim.name !== 'ab')) return false
-  const applied = shell.beginCommand({ name: 'ab', token: '/ab ', hint: t("只需写需求；模型与时长在上方选择"), submit: (task) => executeComparison(sessionId, task) }, { start: 0, end: state.claim?.name === 'ab' ? 1 : 0, draftRev: state.draftRev })
+  const applied = shell.beginCommand({ name: 'ab', token: '/ab ', hint: t("只需写需求；模型与时长在上方选择"), submit: (task) => executeComparison(sessionId, task, false, true) }, { start: 0, end: state.claim?.name === 'ab' ? 1 : 0, draftRev: state.draftRev })
   if (!applied) return false
   // DSH can reuse the first space of a pre-existing draft as its command separator.
   // Give the chip its own space without replacing any text, references or attachments.
@@ -623,6 +639,10 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     </div>
     </>}
     {setupError && !mode.collapsed && <div className="ac-feedback" role="alert"><span>{t("无法读取当前模型与项目：")}<Diagnostic text={setupError} /></span><button className="ac-text-btn" onClick={() => { setSetupError(undefined); setSetupRetry(value => value + 1) }}>{t("重新读取模型与项目")}</button></div>}
+    {mode.submitError && <div className="ac-feedback ac-submit-error" role="alert">
+      <span><b>{t("A|B 比较没有开始")}</b>{t("：")}<Diagnostic text={mode.submitError} /></span>
+      <button className="ac-text-btn" onClick={() => { delete mode.submitError; publishMode(mode) }}>{t("知道了")}</button>
+    </div>}
     {(mode.saveError || error || mode.error) && <div className="ac-feedback" role="alert">
       <Diagnostic text={mode.saveError ?? error ?? mode.error} />
       {mode.saveError
@@ -1252,7 +1272,9 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   } : undefined
   const previewHosts = run.candidates.filter(c => c.previewUrl).map(c => { try { return new URL(c.previewUrl!).hostname } catch { return '' } })
   const savedOnly = run.candidates.some(c => !c.previewUrl && (c.hasScreenshot || c.hasMobileScreenshot))
-  const contentOnly = previewHosts.length === 0 && !savedOnly && run.candidates.every(c => c.result === 'answer' || c.result === 'files')
+  // A version that ended without a result (stopped or failed) will never show a page either.
+  const ended = (c: Cand): boolean => !c.result && ['failed', 'cancelled', 'interrupted'].includes(c.stage)
+  const contentOnly = previewHosts.length === 0 && !savedOnly && run.candidates.some(c => c.result === 'answer' || c.result === 'files') && run.candidates.every(c => c.result === 'answer' || c.result === 'files' || ended(c))
   const previewHint = previewHosts.length === run.candidates.length && previewHosts.length > 0
     ? device === 'adaptive' ? t("直接在对话中操作真实页面") : t("相同视口 · 按可用宽度缩放")
     : previewHosts.length > 0
@@ -1414,7 +1436,7 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
         <button key={r.runId} className="ac-hrow" onClick={() => open(r)}>
           <span className="ac-history-dots" data-none={r.choice?.pick==='none'} aria-hidden="true">{r.candidates?.map(c=><i key={c.label} data-label={c.label} data-picked={r.choice?.pick===c.label}/>)}</span>
           <span className={`ac-pill ${pillTone}`}>{adoption ? adoptionLabel(adoption) : t(STATE_TEXT[r.state]) ?? r.state}</span>
-          <span className="ac-hrow-copy"><span className="t" title={r.task}>{r.task}</span><span className="ac-meta" title={location}>{location?.split(/[\\/]/).filter(Boolean).at(-1) ?? (r.target ? t("未选择文件夹") : t("项目未知"))} · {r.runId}{r.choice?.reasons?.length ? <span className="ac-hrow-why">{t(" · 因为")}{PICK_REASONS.filter(reason => r.choice!.reasons!.includes(reason.id)).slice(0, 3).map(reason => t(reason.name)).join(t("、"))}</span> : null}</span></span>
+          <span className="ac-hrow-copy"><span className="t" title={r.task}>{r.task}</span><span className="ac-meta" title={location}>{location?.split(/[\\/]/).filter(Boolean).at(-1) ?? (r.target ? t("未选择文件夹") : t("项目未知"))} · {r.runId}{r.copiesOrphaned ? <span className="ac-hrow-orphan">{t(" · 原项目已不在，可释放副本")}</span> : null}{r.choice?.reasons?.length ? <span className="ac-hrow-why">{t(" · 因为")}{PICK_REASONS.filter(reason => r.choice!.reasons!.includes(reason.id)).slice(0, 3).map(reason => t(reason.name)).join(t("、"))}</span> : null}</span></span>
           <span className="ac-meta">{r.choice?.pick && r.choice.pick !== 'none' ? t("选了 {0} · ", { 0: r.choice.pick }) : ''}{when(r.createdAt)}</span>
         </button>
       )}</React.Fragment>})}

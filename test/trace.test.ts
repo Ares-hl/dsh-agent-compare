@@ -119,6 +119,17 @@ describe('trace of a session', () => {
     expect(short.omitted).toBeUndefined()
   })
 
+  it('shows automatic model retries as steps without the service words or a tool count', () => {
+    const events: Ev[] = [
+      { type: 'step/start', time: 0 },
+      { type: 'llm/retry', time: 500, data: { retry: 2, maxRetries: 5, failure: { code: 'RATE_LIMIT', message: '429: model secret-model is busy' } } },
+    ]
+    const trace = traceOf(events, 0)
+    expect(trace.items).toEqual([{ kind: 'tool', at: 500, name: 'model-retry', target: 'RATE_LIMIT · 2/5', status: 'error' }])
+    expect(trace.tools).toBe(0)
+    expect(JSON.stringify(trace)).not.toContain('secret-model')
+  })
+
   it('names what a tool touched', () => {
     expect(toolTarget({ file_path: 'C:\\copy\\src\\App.tsx' })).toBe('C:\\copy\\src\\App.tsx')
     expect(toolTarget({ pattern: '**/*.ts' })).toBe('**/*.ts')
