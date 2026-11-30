@@ -179,6 +179,16 @@ describe('verdict', () => {
     expect(verdictOf(base({ preview: { url: 'u', port: 1, pid: 1, kind: 'dev', cwd: '/' } }), acceptance).eligible).toBe(false)
     expect(verdictOf(base({ checks: [{ name: 'build', outcome: 'failed', durationMs: 1, tail: '' }] }), acceptance).eligible).toBe(false)
   })
+  it('blocks a version that wrote outside its copy and the version it wrote into', () => {
+    const a = base({ label: 'A', dir: path.resolve('/w/run/A') }), b = base({ label: 'B', dir: path.resolve('/w/run/B'), outsideWrites: [path.resolve('/w/run/A/index.html')] })
+    expect(verdictOf(b, acceptance, [a, b])).toMatchObject({ eligible: false, reasons: ['在自己的副本之外写了文件'] })
+    const intoA = verdictOf(a, acceptance, [a, b])
+    expect(intoA.eligible).toBe(false)
+    expect(intoA.reasons).toEqual(['另一版在这一版的副本里写了文件，结果可能不是这一版自己的'])
+    expect(intoA.warnings.join()).toContain('index.html')
+    // A write into the shared parent folder touches no sibling.
+    expect(verdictOf(a, acceptance, [a, base({ label: 'B', dir: path.resolve('/w/run/B'), outsideWrites: [path.resolve('/w/run/escape.txt')] })]).eligible).toBe(true)
+  })
   it('shows partial and missing enforcement as limitations', () => {
     expect(verdictOf(base({ execution: { enforcement: 'partial' } }), acceptance).warnings.join()).toMatch(/部分文件写入约束/)
     expect(verdictOf(base({ execution: undefined }), acceptance).warnings.join()).toMatch(/没有完整的项目进程约束记录/)

@@ -123,6 +123,13 @@ export declare function stopReasonOf(events: readonly SessionEvent[]): string;
  * after DSH's own retries: the provider's code and message, shortened.
  */
 export declare function turnFailure(events: readonly SessionEvent[]): string | undefined;
+/**
+ * Files a version's own tool calls wrote outside its working directory. The
+ * host is asked to confine writes to the copy, but a relative path such as
+ * `../B/index.html` has been seen to reach a sibling copy, so every completed
+ * write is checked against the directory the version was given.
+ */
+export declare function writesOutside(events: readonly SessionEvent[], cwd: string): string[];
 /** The conversation's folder no longer exists; the settings strip says so instead of failing. */
 export declare const FOLDER_MISSING = "\u627E\u4E0D\u5230\u8FD9\u4E2A\u5BF9\u8BDD\u7684\u6587\u4EF6\u5939\uFF0C\u5B83\u53EF\u80FD\u5DF2\u88AB\u79FB\u52A8\u6216\u5220\u9664\u3002\u8BF7\u5728 DSH \u4E2D\u6253\u5F00\u73B0\u6709\u6587\u4EF6\u5939\u91CC\u7684\u5BF9\u8BDD\u3002";
 /** The /ab command was stopped before the comparison was admitted. */

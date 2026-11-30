@@ -34,6 +34,8 @@ export interface AgentRunResult {
     readonly trace?: Trace;
     /** What the model service reported when the turn ended in an error. */
     readonly failure?: string;
+    /** Absolute paths its own completed file writes reached outside its working directory. */
+    readonly outsideWrites?: readonly string[];
 }
 /** The one seam to the agent host. DSH implements it with its own sessions; tests script it. */
 export interface AgentRunner {

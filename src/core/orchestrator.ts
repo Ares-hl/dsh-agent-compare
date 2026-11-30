@@ -57,6 +57,8 @@ export interface AgentRunResult {
   readonly trace?: Trace
   /** What the model service reported when the turn ended in an error. */
   readonly failure?: string
+  /** Absolute paths its own completed file writes reached outside its working directory. */
+  readonly outsideWrites?: readonly string[]
 }
 
 /** The one seam to the agent host. DSH implements it with its own sessions; tests script it. */
@@ -496,6 +498,11 @@ export class Comparer {
       if (result.childId !== undefined) c.childId = result.childId
       if (result.actualRoute !== undefined) c.actualRoute = result.actualRoute
       if (result.summary !== undefined) c.summary = result.summary.slice(0, SUMMARY_MAX)
+      if (result.outsideWrites?.length) {
+        c.outsideWrites = result.outsideWrites.slice(0, 50)
+        // A sibling that already has a verdict may have been written into; judge it again.
+        for (const other of record.candidates) if (other !== c && other.verdict !== undefined) other.verdict = verdictOf(other, record.acceptance, record.candidates)
+      }
       if (result.trace) saveTrace(result.trace)
       await traceWrites
       await this.noteOutsideChanges(record)
@@ -594,7 +601,7 @@ export class Comparer {
     if (v.preview) c.preview = v.preview.info
     if (v.screenshot) c.screenshot = v.screenshot
     if (v.mobileScreenshot) c.mobileScreenshot = v.mobileScreenshot
-    c.verdict = verdictOf(c, record.acceptance)
+    c.verdict = verdictOf(c, record.acceptance, record.candidates)
     signal.throwIfAborted()
     await enter('ready')
   }
