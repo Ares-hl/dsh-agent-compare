@@ -416,6 +416,7 @@ export const messages: Readonly<Record<string, string>> = {
   "示例任务": "Example task",
   "正在准备 A|B 比较：": "Preparing A|B comparison: ",
   "A|B 比较没有开始": "The A|B comparison did not start",
+  "已撤销保存。撤下的文件移到了 {0}，确认不需要后可以删除这个文件夹；也可以重新保存。": "The save was undone. The removed files were moved to {0}; delete that folder once you no longer need them, or save again.",
   "：": ": ",
   "知道了": "Dismiss",
   "已有一轮比较正在准备或生成，请等它结束或停止后再开始新的一轮": "Another comparison is still preparing or generating. Wait for it to finish, or stop it, before starting a new one.",

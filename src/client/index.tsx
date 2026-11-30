@@ -809,6 +809,9 @@ function ActionBar({ run, sessionId, busy, pending, act, onDone, onContinue, exc
       const answer = picked?.result === 'answer'
       const text = pick === 'none' || picked === undefined ? alternatives.length ? t("这次都没选。揭晓后仍可改选一版，或用同一需求再比较一次。") : t("这次都没选。可以换个描述再来一次。")
         : answer ? <><strong>{t("你选了 {0} 的回答。", { 0: pick })}</strong>{t("接着在主对话里提问就会用上它，没有需要保存的文件。")}</>
+        : folder && run.adoption?.state === 'reverted' && run.adoption.mode === 'folder' && run.adoption.retainedDirectories?.length
+          // An undone save moves the files aside instead of deleting them; say where.
+          ? <span>{t("已撤销保存。撤下的文件移到了 {0}，确认不需要后可以删除这个文件夹；也可以重新保存。", { 0: run.adoption.retainedDirectories.at(-1)!.split(/[\\/]/).filter(Boolean).at(-1)! })}</span>
         : folder ? run.target?.folder ? <span title={run.target.folder}>{t("选中的文件还没有保存。保存时会在 {0} 里新建一个文件夹，不改动原有文件。", { 0: `「${run.target.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? run.target.folder}」` })}</span> : t("这条对话没有目录；选中的文件可以在卡片里查看。")
         : eligible ? t("先核对目标与改动，必要时在副本中预演；确认后才写入。") : alternativeEligible ? t("这一版没有通过共同验收，不能写入工作区。可以改选通过验收的另一版，或另存为分支查看。") : t("这一版没有通过共同验收，不能写入工作区，可以另存为分支查看。")
       return (
