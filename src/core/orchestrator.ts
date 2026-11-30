@@ -1,4 +1,4 @@
-import { canRetryVerification, favoured, verdictOf } from './run-view.ts'
+import { canRetryVerification, favoured, NO_CHANGES, verdictOf } from './run-view.ts'
 export { publicView, verdictOf, type PublicCandidate, type PublicRun } from './run-view.ts'
 import { attestOrphanedCopy, planCopyCleanup, sourceMissing, type CopyCleanupPlan } from './copy-resources.ts'
 import path from 'node:path'
@@ -1639,11 +1639,22 @@ export class Comparer {
     return touched
   }
 
+  /** Whether a candidate's copy still holds exactly the files it started from. */
+  private async copyUnchanged(r: RunRecord, c: Candidate): Promise<boolean> {
+    if (c.dir === undefined || c.ownerToken === undefined || !existsSync(c.dir)) return false
+    const copy = { repo: r.baseline.repoRoot, owner: { runId: r.runId, label: c.label, token: c.ownerToken }, yarnModern: r.acceptance.runtime.yarnModern }
+    const [current, start] = await Promise.all([ownedCopyTree(c.dir, copy), treeOf(r.baseline.repoRoot, r.baseline.snapshotCommit)])
+    return current === start
+  }
+
   private async recoverRecord(r: RunRecord): Promise<boolean> {
     let changed = false
     for (const c of r.candidates) {
       if (!SETTLED.has(c.stage)) {
-        c.error = { stage: c.stage, message: '宿主在这一步进行时停止了' }
+        // A version stopped while it was still generating may not have written
+        // anything yet. Say so, so nothing offers to verify an empty copy.
+        const untouched = c.stage === 'generating' && await this.copyUnchanged(r, c).catch(() => false)
+        c.error = { stage: c.stage, message: untouched ? `宿主在这一步进行时停止了；副本里${NO_CHANGES}。` : '宿主在这一步进行时停止了' }
         c.stage = 'interrupted'
         changed = true
       }

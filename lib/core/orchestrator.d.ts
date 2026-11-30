@@ -292,6 +292,8 @@ export declare class Comparer {
      */
     recover(): Promise<string[]>;
     private recoverRuns;
+    /** Whether a candidate's copy still holds exactly the files it started from. */
+    private copyUnchanged;
     private recoverRecord;
     dispose(): Promise<void>;
     private finishDisposal;

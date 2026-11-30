@@ -857,7 +857,7 @@ function ActionBar({ run, sessionId, busy, pending, act, onDone, onContinue, exc
     default:
       return (
         <div className="ac-bar">
-          <span className="ac-bar-text">{run.state === 'interrupted' ? t("这次比较在宿主停止时中断，可验收副本里已经写出的改动。") : t("这次比较已结束。")}</span>
+          <span className="ac-bar-text">{run.state === 'interrupted' ? (run.candidates.some(c => c.salvageable) ? t("这次比较在宿主停止时中断，可验收副本里已经写出的改动。") : t("这次比较在宿主停止时中断，各版还没有写出改动；可以用同一需求再比较一次。")) : t("这次比较已结束。")}</span>
           {run.state === 'interrupted' && <button className="ac-btn" disabled={busy} onClick={() => act('choose', { pick: 'none' })}>{t("不采用本次结果，查看保留内容")}</button>}
           {(run.state === 'abandoned' || run.state === 'interrupted') && <RerunControl run={run} sessionId={sessionId} busy={busy} act={act} />}
         </div>

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { mkdir, open, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Comparer, type AgentRunner, type AgentRunRequest, type ComparerOptions } from '../src/core/orchestrator.ts'
+import { Comparer, publicView, type AgentRunner, type AgentRunRequest, type ComparerOptions } from '../src/core/orchestrator.ts'
 import { RunStore, StaleRecordError } from '../src/core/run-store.ts'
 import { git, registeredWorktrees, withRepositoryWrite } from '../src/core/git.ts'
 import { fetchPreview } from '../src/core/preview-url.ts'
@@ -588,6 +588,26 @@ describe.concurrent('adoption', () => {
     expect(restored.state).toBe('revealed')
     expect(restored.adoption?.state).toBe('rolled-back')
     expect(await readFile(path.join(repo, 'index.html'), 'utf8')).toBe('<h1>shop</h1>\n')
+  }, T)
+
+  it('a run stopped by the host while generating offers verification only where files were written', async () => {
+    const { store, comparer, runId } = await setup({})
+    await comparer.dispose()
+    const r = (await store.load(runId))!
+    r.state = 'running'
+    for (const c of r.candidates) { c.stage = 'generating'; delete c.preview }
+    // B's copy is back to the files it started from; A keeps its edit.
+    await writeFile(path.join(r.candidates[1]!.dir!, 'index.html'), '<h1>shop</h1>\n')
+    await store.save(r)
+    const after = new Comparer({ prepareProjectProcess: prepareFixtureProcess, store, runner: scripted({}), version: 'test' })
+    try {
+      expect(await after.recover()).toContain(runId)
+      const recovered = (await store.load(runId))!
+      expect(recovered.candidates.map(c => c.stage)).toEqual(['interrupted', 'interrupted'])
+      expect(recovered.candidates[0]!.error?.message).not.toContain('没有改动任何文件')
+      expect(recovered.candidates[1]!.error?.message).toContain('没有改动任何文件')
+      expect(publicView(recovered).candidates.map(c => c.salvageable)).toEqual([true, false])
+    } finally { await after.cleanup(runId); await after.dispose() }
   }, T)
 
   it('a second adoption on the same repository is refused while one holds the repository lock', async () => {
