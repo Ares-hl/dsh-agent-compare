@@ -846,7 +846,9 @@ function ActionBar({ run, sessionId, busy, pending, act, onDone, onContinue, exc
         <div className="ac-bar" {...(busy && pending ? { role: 'status', 'aria-label': t("采用操作状态") } : {})}>
           <span className="ac-bar-text">{busy && pending ? <><span className="ac-spin" style={{ display: 'inline-block', marginRight: 8 }} />{pending === 'adopt' ? t("改动已写入，正在整理记录、预览与副本；完成后可撤销或继续。") : pending === 'revert' ? t("正在撤销采用并核对项目，请稍候…") : t("正在处理这次比较，请稍候…")}</>
             : run.adoption?.mode === 'folder' ? <><strong>{t("已保存到新文件夹")}</strong><code className="ac-path-chip" title={run.adoption.exportPath}>{run.adoption.exportPath}</code><StarNudge /></>
+            : run.adoption?.mode === 'branch' && run.adoption.branch ? <><strong>{t("已另存为分支")}</strong><code className="ac-path-chip" title={run.adoption.branch}>{run.adoption.branch}</code>{t("没有切换分支，当前文件没有改动。")}{' '}<StarNudge /></>
             : <>{t("采用记录已保存。")}{' '}<span className="ac-project-path">{t("目标：")}{run.baseline.repoRoot ?? t("本次比较的仓库")}</span> <StarNudge /></>}</span>
+          {run.adoption?.mode === 'branch' && run.adoption.branch && <CopyButton className="ac-btn" text={run.adoption.branch} label={t("复制分支名")} title={t("复制新分支的名称")} />}
           {run.adoption?.mode === 'worktree' && <button className="ac-btn" disabled={busy} onClick={() => act('revert')}>{t("撤销采用")}</button>}
           {run.adoption?.mode === 'folder' && run.adoption.exportPath && <CopyButton className="ac-btn" text={run.adoption.exportPath} label={t("复制路径")} title={t("复制保存的文件夹路径")} />}
           {run.adoption?.mode === 'folder' && <button className="ac-btn" disabled={busy} onClick={() => act('revert')} title={t("只删除保存后没有改过的文件；改过的文件会保留")}>{t("撤销保存")}</button>}
