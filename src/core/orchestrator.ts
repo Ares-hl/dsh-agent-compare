@@ -23,7 +23,7 @@ import { isRunId } from './record-validation.ts'
 import { BALANCED, candidatePrompt, DEFAULT_STRATEGIES } from './strategies.ts'
 import { readTrace, traceFile, writeTrace, type Trace } from './trace.ts'
 import { copyTree, manifestDigests, removeTree, sameManifests, stageManifests, warmable } from './deps-warm.ts'
-import { MODEL_FAILURE } from './text.ts'
+import { MODEL_FAILURE, textPrefix } from './text.ts'
 import { CANDIDATE_LABELS, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
 
 export interface AgentRunRequest {
@@ -163,7 +163,12 @@ export function candidatePlan(input: Pick<StartInput, 'mode' | 'candidates' | 's
 }
 
 /** A reply can be the whole result (an answer), so it is kept in full up to this bound. */
-const SUMMARY_MAX = 8000
+/** Within the record's 65,536-character text bound, which releases before 3.6.1 also read. */
+const SUMMARY_MAX = 60_000
+/** A version's final words, kept whole up to the bound; a longer text is cut on a complete character and marked. */
+export function boundSummary(text: string): string {
+  return text.length > SUMMARY_MAX ? `${textPrefix(text, SUMMARY_MAX)}\n\n[…]` : text
+}
 export const DEFAULT_GENERATION_MS = 30 * 60_000
 const SETTLED = new Set<CandidateStage>(['ready', 'failed', 'cancelled', 'interrupted'])
 
@@ -497,7 +502,9 @@ export class Comparer {
       c.usage = result.usage
       if (result.childId !== undefined) c.childId = result.childId
       if (result.actualRoute !== undefined) c.actualRoute = result.actualRoute
-      if (result.summary !== undefined) c.summary = result.summary.slice(0, SUMMARY_MAX)
+      // An answer is the result itself: keep it whole up to a generous bound, cut on a
+      // complete character, and say so when it was cut.
+      if (result.summary !== undefined) c.summary = boundSummary(result.summary)
       if (result.outsideWrites?.length) {
         c.outsideWrites = result.outsideWrites.slice(0, 50)
         // A sibling that already has a verdict may have been written into; judge it again.

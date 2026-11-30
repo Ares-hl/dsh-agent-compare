@@ -102,6 +102,8 @@ export declare function candidatePlan(input: Pick<StartInput, 'mode' | 'candidat
     routes: AgentRoute[];
     strategies: Strategy[];
 };
+/** A version's final words, kept whole up to the bound; a longer text is cut on a complete character and marked. */
+export declare function boundSummary(text: string): string;
 export declare const DEFAULT_GENERATION_MS: number;
 export declare class ChoiceChangedError extends Error {
     constructor();
