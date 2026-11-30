@@ -43,7 +43,12 @@ async function call<T>(method: string, body: Record<string, unknown>, signal?: A
 }
 // ---- tiny shared store: which session's sheet is open, optionally on one run ----
 type Tab = 'history' | 'guide'
-let openSession: { sessionId: string; runId?: string; tab?: Tab; trigger?: HTMLElement } | undefined
+interface OpenSheet { sessionId: string; runId?: string; tab?: Tab; trigger?: HTMLElement }
+const reloadSheetKey = Symbol.for('dsh-agent-compare.sheet-reload')
+type ReloadSheet = { view: Omit<OpenSheet, 'trigger'>; expires: number }
+type SheetDocument = Document & { [reloadSheetKey]?: ReloadSheet }
+const reloadWindowMs = 5_000
+let openSession: OpenSheet | undefined
 let focusComposerOnClose: string | undefined
 const listeners = new Set<() => void>()
 function setOpen(sessionId: string | undefined, runId?: string, tab?: Tab, trigger?: HTMLElement): void {
@@ -52,6 +57,26 @@ function setOpen(sessionId: string | undefined, runId?: string, tab?: Tab, trigg
 }
 function useOpen(): typeof openSession {
   return useSyncExternalStore(useCallback(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, []), () => openSession, () => undefined)
+}
+function rememberSheetForReload(): void {
+  if (!openSession || typeof document === 'undefined') return
+  const owner = document as SheetDocument
+  const { sessionId, runId, tab } = openSession
+  // DSH can replace this module within the same page. Hand over the view
+  // briefly, without retaining an old element or restoring pending actions.
+  const saved: ReloadSheet = {
+    view: { sessionId, ...(runId ? { runId } : {}), ...(tab ? { tab } : {}) },
+    expires: performance.now() + reloadWindowMs,
+  }
+  owner[reloadSheetKey] = saved
+  setTimeout(() => { if (owner[reloadSheetKey] === saved) delete owner[reloadSheetKey] }, reloadWindowMs)
+}
+function takeSheetAfterReload(): OpenSheet | undefined {
+  if (typeof document === 'undefined') return undefined
+  const owner = document as SheetDocument
+  const saved = owner[reloadSheetKey]
+  delete owner[reloadSheetKey]
+  return saved && saved.expires >= performance.now() ? saved.view : undefined
 }
 // ---- the session's composer, reached through DSH's conversation service ----
 interface InputShell {
@@ -1436,8 +1461,8 @@ function Guide({ sessionId }: { sessionId: string }): React.ReactElement {
 }
 /** History, guidance, and expanded inspection share the same persisted records. */
 function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: string; tab?: Tab; trigger?: HTMLElement }): React.ReactElement {
-  const [view, setView] = useState<Tab>(runId ? 'history' : tab ?? 'history')
-  const [selected, setSelected] = useState<string | undefined>(runId)
+  const view = runId ? 'history' : tab ?? 'history'
+  const selected = runId
   const [list, setList] = useState<ListResult>()
   const [err, setErr] = useState<string>()
   const [historyScope, setHistoryScope] = useState<'all' | 'session'>('all')
@@ -1465,7 +1490,6 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
   }, [sessionId, historyScope, historyQuery, historyOffset, onlyUnavailable])
   useEffect(() => { const controller = new AbortController(); void refreshList(controller.signal); return () => controller.abort() }, [refreshList])
   useEffect(() => () => { historyAbort.current?.abort() }, [])
-  useEffect(() => { setSelected(runId); setView(runId ? 'history' : tab ?? 'history') }, [runId, tab])
   useLayoutEffect(() => {
     // Safari does not necessarily focus a button when it is clicked.
     const previous = trigger ?? document.activeElement as HTMLElement | null
@@ -1513,7 +1537,10 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
     }
   }, [])
   const current = list?.runs.find((r) => r.runId === selected)
-  const navigate = (next: Tab): void => { setView(next); setSelected(undefined); if (next === 'history') void refreshList() }
+  const navigate = (next: Tab): void => {
+    setOpen(sessionId, undefined, next, trigger)
+    if (next === 'history') void refreshList()
+  }
   return (
     <div lang={currentLocale()} className="ac-root">
       <Styles /><div className="ac-mask" onClick={() => setOpen(undefined)} />
@@ -1539,7 +1566,7 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
         <div className="ac-body">{selected ? <>
           <div className="ac-run-heading"><button className="ac-text-btn" onClick={() => navigate('history')}>{t("← 比较记录")}</button><span className="ac-task" title={current?.task}>{current?.task ?? t("比较结果")}</span><span className="ac-meta">{selected}</span></div>
           <RunView key={selected} runId={selected} sessionId={sessionId} {...(current ? { initial: current } : {})} onDone={() => navigate('history')} />
-        </> : view === 'guide' ? <Guide sessionId={sessionId} /> : <History sessionId={sessionId} data={list} open={(r) => setSelected(r.runId)} busy={historyBusy} failed={err} scope={historyScope} query={historyQuery} onScope={scope => { setHistoryScope(scope); setHistoryOffset(0) }} onSearch={query => { const trimmed = query.trim(); if (trimmed === historyQuery && historyOffset === 0) void refreshList(); else { setHistoryQuery(trimmed); setHistoryOffset(0) } }} onPage={setHistoryOffset} onlyUnavailable={onlyUnavailable} problemSupported={problemSupported} onUnavailable={only => { setOnlyUnavailable(only); setHistoryOffset(0) }} />}</div>
+        </> : view === 'guide' ? <Guide sessionId={sessionId} /> : <History sessionId={sessionId} data={list} open={r => setOpen(sessionId, r.runId, undefined, trigger)} busy={historyBusy} failed={err} scope={historyScope} query={historyQuery} onScope={scope => { setHistoryScope(scope); setHistoryOffset(0) }} onSearch={query => { const trimmed = query.trim(); if (trimmed === historyQuery && historyOffset === 0) void refreshList(); else { setHistoryQuery(trimmed); setHistoryOffset(0) } }} onPage={setHistoryOffset} onlyUnavailable={onlyUnavailable} problemSupported={problemSupported} onUnavailable={only => { setOnlyUnavailable(only); setHistoryOffset(0) }} />}</div>
       </dialog>
     </div>
   )
@@ -1595,6 +1622,7 @@ function localized(Component: React.ComponentType<any>): React.ComponentType<any
   }
 }
 export function apply(ctx: ClientCtx): void {
+  openSession = takeSheetAfterReload()
   clientCtx = ctx as unknown as typeof clientCtx
   const disposers: Array<() => void> = []
   const safely = (label: string, fn: () => () => void): void => {
@@ -1627,7 +1655,10 @@ export function apply(ctx: ClientCtx): void {
     name: 'shell.overlay', id: 'agent-compare', order: 30, registrant: 'dsh-agent-compare', inject: () => ({}),
   }, localized(Overlay))))
   try {
-    ctx.effect?.(() => () => { for (const d of disposers.reverse()) d() })
+    ctx.effect?.(() => () => {
+      rememberSheetForReload()
+      for (const d of disposers.reverse()) d()
+    })
   } catch (error) {
     console.warn('[dsh-agent-compare] cleanup hook unavailable:', error)
   }

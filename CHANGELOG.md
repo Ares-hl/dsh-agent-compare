@@ -12,6 +12,7 @@
 - Retry a failed file read in place and keep the copy action bound to the selected file.
 - Keep the full adoption action readable on narrow Chinese layouts.
 - Reopen an exited preview from its saved candidate without starting the comparison again or stopping the other preview.
+- Return to the same comparison or guide when DSH reloads the plugin within the current page. Pending actions still require their own confirmation.
 - Let users retry the same reason after a failed save without creating background retries.
 - Identify a Windows host workspace permission failure and offer verification of the retained candidate after the environment is corrected.
 
