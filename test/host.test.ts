@@ -3,6 +3,8 @@
  * records exactly how a candidate session is created and driven.
  */
 import { describe, expect, it } from 'vitest'
+import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { IsolatedSessionRunner, finalText, insideDirectory, progressOf, stopReasonOf, turnFailure, usageFromEvents, writesOutside } from '../src/host/index.ts'
 
@@ -152,6 +154,15 @@ describe('session log readers', () => {
       call('5', 'read', { file_path: '../B/secret.txt' }), result('5'),
     ]
     expect(writesOutside(events, cwd)).toEqual([path.resolve(cwd, '../B/index.html'), path.resolve('/elsewhere/notes.md')])
+  })
+
+  it('accepts a write that reaches its own copy through a link', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'ac-own-link-')), copy = path.join(root, 'A'), link = path.join(root, 'alias')
+    await mkdir(copy)
+    await writeFile(path.join(copy, 'index.html'), '<h1>A</h1>')
+    await symlink(copy, link, process.platform === 'win32' ? 'junction' : 'dir')
+    const events = [{ type: 'tool/call', data: { callId: '1', name: 'write', arguments: JSON.stringify({ file_path: path.join(link, 'index.html') }) } }]
+    expect(writesOutside(events, copy)).toEqual([])
   })
 
   it('keeps what the model service said when a turn ends in an error', () => {

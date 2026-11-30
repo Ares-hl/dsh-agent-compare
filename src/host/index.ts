@@ -15,7 +15,7 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import manifest from '../../package.json' with { type: 'json' }
@@ -205,6 +205,11 @@ export function turnFailure(events: readonly SessionEvent[]): string | undefined
   return text ? text.slice(0, 300) : undefined
 }
 
+/** The real path when it can be read (short names, junctions), otherwise the path as given. */
+function realOrSelf(target: string): string {
+  try { return realpathSync.native(target) } catch { return target }
+}
+
 /** Tools that write a file named by an argument. */
 const FILE_WRITE_TOOLS = new Set(['write', 'edit', 'multi_edit', 'multiedit', 'apply_patch', 'notebook_edit'])
 
@@ -224,7 +229,7 @@ export function writesOutside(events: readonly SessionEvent[], cwd: string): str
       const raw = args?.file_path ?? args?.path ?? args?.notebook_path
       if (typeof raw !== 'string' || !raw.trim()) continue
       const target = path.resolve(cwd, raw)
-      if (!insideDirectory(cwd, target)) calls.set(String(e.data.callId ?? `call-${calls.size}`), target)
+      if (!insideDirectory(cwd, target) && !insideDirectory(realOrSelf(cwd), realOrSelf(target))) calls.set(String(e.data.callId ?? `call-${calls.size}`), target)
     } else if (e.type === 'tool/result') {
       const message = e.data?.message ?? {}
       if (message.isError === true) failed.add(String(message.toolCallId ?? message.source?.callId ?? ''))
