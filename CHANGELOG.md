@@ -2,6 +2,8 @@
 
 ## 3.6.1
 
+3.5.1 was prepared but not published; its changes are part of this release and listed after the new ones.
+
 - **Upgrade note.** A record in which a version wrote files outside its own copy carries `outsideWrites`. Releases before 3.6.1 cannot read such a record; they list it as read-only history and do not change it.
 - A version whose file writes reach outside its own copy can no longer be adopted, and a version whose copy another version wrote into is marked the same way, with the affected paths. On DSH 0.2.2-rc.1 for Windows, a relative path such as `../B/index.html` in a version's write tool reached a sibling copy; until the host confines these writes, the comparison detects them instead of presenting the result as that version's own.
 - A comparison that cannot start now says why beside the A|B settings. In a new conversation the draft used to stay in place without any message, for example while another comparison was still running or before both models of a cross-model comparison were chosen.
@@ -19,7 +21,7 @@
 
 ## 3.5.1
 
-- Accept the live peer supplied by DSH's authenticated route and preserve the existing connection check on older hosts. The installed package supplies the version shown by the interface.
+- Accept the live peer supplied by DSH's authenticated route and preserve the existing connection check on older hosts. The installed package supplies the version shown by the interface. Thanks to @hengxin for reporting the DSH 0.2.2 admission failure and proposing a fix in #222.
 - When an empty host response or a proxy error arrives, show a readable response in Chinese or English and provide a clear way to retry. A failed model lookup ends its loading status.
 - Apply the newest model list after a comparison mode change. Late results and errors from cancelled requests stay separate from the current choices.
 - Keep the draft and offer a retry when saved settings are unreadable or incomplete. Show editable controls after reading valid settings.
