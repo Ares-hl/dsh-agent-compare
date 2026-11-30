@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.6.1
+
+- A comparison that cannot start now says why beside the A|B settings. In a new conversation the draft used to stay in place without any message, for example while another comparison was still running or before both models of a cross-model comparison were chosen.
+- Dependencies install ahead of time when the lockfile names a packed package file inside the project, as the built-in example does. The file is copied with the manifests and fingerprinted; a version that changes it installs on its own. In the controlled setup, three Vite versions installed in 1.5–3 seconds instead of 12–14.
+- Page acceptance ends after a failed step once the page has thrown an uncaught error, instead of waiting out every remaining step. A broken example page reports in about 30 seconds instead of about 90.
+- Replies and plain pages no longer show "Installing dependencies". Checking the sealed copy is part of sealing; the installation stage appears only when something is installed.
+- When the model service keeps failing after DSH's own retries, the version reports a failed model request, and the service's response is shown after the reveal, instead of a sealing failure. Each automatic retry appears as a step with its failure class and attempt number, without the service's words, which can name a model in a blind cross-model comparison.
+- Copies whose source project was deleted or moved can be released from the copy space, and history marks these comparisons. Ownership is proven from the run's own copies folder and the copy's Git pointer into the missing project; anything else is kept.
+- A conversation whose folder was moved or deleted says so in the settings instead of failing to load them.
+- A version that failed without writing files, or that a host restart stopped before it wrote anything, no longer offers to verify written changes; the comparison suggests running the same request again.
+- Undoing a save to an ordinary folder names the hidden folder that keeps the removed files. Saving a version as a branch names the branch, states that the current files are unchanged and can copy the name.
+- A comparison whose other versions were stopped or failed compares answers by content and hides the preview size controls.
+- The English interface translates generated acceptance steps, copy-space reasons, model failures, host-stop messages and refusals, and no longer doubles a space next to translated words.
+
 ## 3.5.1
 
 - Accept the live peer supplied by DSH's authenticated route and preserve the existing connection check on older hosts. The installed package supplies the version shown by the interface.

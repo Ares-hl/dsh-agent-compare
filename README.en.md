@@ -97,7 +97,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.5.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.6.1.tgz
 ```
 
 </details>
@@ -435,6 +435,8 @@ See [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-co
 <a id="whats-new"></a>
 
 ## What's new
+
+**3.6.1** · When a comparison cannot start, the A|B settings say why instead of leaving the draft without a message. The built-in example and projects with packed local dependencies install ahead of time, and page acceptance stops waiting once a page has failed. A failing model service is named as such, and its automatic retries are shown. Copies left by a deleted or moved project can be released from the copy space, and history marks those comparisons.
 
 **3.5.1** · If the host returns an empty reply or an error page, the comparison panel tells you how to recover. When you switch comparison modes quickly, late model lists and errors leave the newest selection intact. History shows saved, undone and needs-attention outcomes directly in the list.
 

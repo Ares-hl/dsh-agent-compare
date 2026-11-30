@@ -97,7 +97,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.5.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.6.1.tgz
 ```
 
 </details>
@@ -435,6 +435,8 @@ Bkz. [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-c
 <a id="whats-new"></a>
 
 ## Yenilikler
+
+**3.6.1** · Bir karşılaştırma başlayamadığında A|B ayar çubuğu nedenini gösterir; taslak artık hiçbir mesaj olmadan kalmaz. Yerleşik örnek ve paketlenmiş yerel bağımlılıkları olan projeler bağımlılıkları önceden kurar; sayfa zaten hata verdiyse sayfa doğrulaması beklemeyi bırakır. Sürekli hata veren bir model hizmeti açıkça belirtilir ve otomatik yeniden denemeler gösterilir. Silinen veya taşınan bir projenin kopyaları kopya alanından serbest bırakılabilir; geçmiş bu karşılaştırmaları işaretler.
 
 **3.5.1** · Sunucu boş yanıt veya hata sayfası döndürdüğünde karşılaştırma paneli nasıl devam edeceğinizi gösterir. Karşılaştırma modunu hızlıca değiştirdiğinizde geciken model listeleri ve hatalar son seçiminizi etkilemez. Geçmiş listesi kaydedilen, geri alınan ve işlem gerektiren sonuçları doğrudan gösterir.
 

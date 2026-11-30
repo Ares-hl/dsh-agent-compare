@@ -98,7 +98,7 @@ npm pack
 Este comando instala o arquivo no perfil Web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.5.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.6.1.tgz
 ```
 
 </details>
@@ -264,6 +264,8 @@ A [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/w
 <a id="whats-new"></a>
 
 ## Novidades por versão
+
+**3.6.1** · Quando uma comparação não consegue começar, a barra A|B explica o motivo em vez de deixar o rascunho sem nenhuma mensagem. O exemplo integrado e projetos com dependências locais empacotadas instalam antecipadamente, e a verificação da página para de esperar quando a página já falhou. Um serviço de modelo com falha persistente é indicado como tal, com as novas tentativas automáticas visíveis. Cópias de um projeto excluído ou movido podem ser liberadas no espaço de cópias, e o histórico marca essas comparações.
 
 **3.5.1** · Se o host devolver uma resposta vazia ou uma página de erro, o painel indica como retomar a comparação. Ao trocar de modo rapidamente, listas de modelos e erros atrasados deixam a seleção mais recente intacta. O histórico mostra na própria lista os resultados salvos, desfeitos e pendentes de atenção.
 

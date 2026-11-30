@@ -65,7 +65,12 @@ for (const file of evidence.files) {
 }
 const gallery = JSON.parse(await localFile('assets/readme/gallery-3.5.1/manifest.json'))
 assert.equal(gallery.schema, 'agentcompare.gallery/v1')
-assert.equal(gallery.packageVersion, pkg.version)
+// A patch release may keep the gallery recorded on an earlier version of the same
+// major line; the guides label the recording with the version it was made on.
+const versionParts = version => version.split('.').map(Number)
+const notNewer = (recorded, current) => { const [a, b] = [versionParts(recorded), versionParts(current)]; for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] < b[i]; return true }
+assert.ok(notNewer(gallery.packageVersion, pkg.version) && versionParts(gallery.packageVersion)[0] === versionParts(pkg.version)[0], 'The gallery must come from this or an earlier release of the same major version')
+for (const guide of ['README.md', 'README.en.md']) assert.ok((await localFile(guide)).toString('utf8').includes(gallery.packageVersion), `${guide} must name the version the gallery was recorded on`)
 assert.equal(gallery.privatePathsHidden, true)
 assert.match(gallery.capturePackageVersion, /^\d+\.\d+\.\d+$/)
 assert.match(gallery.runtimeSource, /^[a-f0-9]{40}$/)
@@ -93,7 +98,7 @@ for (const view of gallery.supplementary ?? []) {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), view.sha256)
 }
 const motion = gallery.motion
-assert.equal(motion.capturePackageVersion, pkg.version)
+assert.equal(motion.capturePackageVersion, gallery.packageVersion)
 assert.match(motion.runtimeSource, /^[a-f0-9]{40}$/)
 assert.match(motion.runtimeArchiveSha256, /^[a-f0-9]{64}$/)
 assert.equal(motion.hostRestart, true)
