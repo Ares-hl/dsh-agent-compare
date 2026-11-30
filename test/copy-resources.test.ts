@@ -104,7 +104,8 @@ describe('explicit comparison copy release', () => {
       expect(refused.reasons.join()).toContain('Git 指针不属于')
       await rewrite(original)
       const plan = await comparer.copyCleanupPlan(done.runId)
-      expect(plan).toMatchObject({ allowed: true, sourceMissing: repo })
+      // The record keeps the resolved repository path (Windows runners report TEMP in 8.3 form).
+      expect(plan).toMatchObject({ allowed: true, sourceMissing: done.baseline.repoRoot })
       expect(plan.resources.map(resource => resource.orphaned)).toEqual([true, true])
       expect(plan.bytes).toBeGreaterThan(0)
       const released = await comparer.releaseCopies(done.runId, plan.token)
