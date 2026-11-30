@@ -11,8 +11,8 @@
 [![Toplam npm indirme isteği · 389.593](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · İş akışı indirme sırası #1](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
-[![dsh.so · Haftalık indirme sırası #5](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
-[![dsh.so · Haftalık yıldız artışı #19](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-stars.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · Haftalık indirme sırası #7](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · Haftalık yıldız artışı #30](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-stars.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
 
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
@@ -27,7 +27,7 @@
 
 **鲸挑细选 · AgentCompare**, [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) için `dsh-agent-compare` olarak kurulan bir karşılaştırma eklentisidir. Ana sohbette tek bir görev gönderin; 2–4 yanıtı, dosyayı veya çalıştırılabilir sayfayı karşılaştırın, ardından fikrinize en uygun sürümü seçip saklayın. Çince ve İngilizce arayüzlerle **DSH Desktop + Web** üzerinde çalışır.
 
-<p align="center"><a href="#demo">45 saniyelik demoyu izle</a> · <a href="#install">Desktop veya Web'e kur</a> · <a href="#support">Uyumluluğu kontrol et</a></p>
+<p align="center"><a href="#demo">Gerçek bir karşılaştırma izle</a> · <a href="#install">Desktop veya Web'e kur</a> · <a href="#support">Uyumluluğu kontrol et</a></p>
 
 <a id="demo"></a>
 <a id="watch-a-whole-big-fat-fish-race"></a>
@@ -36,17 +36,15 @@
 
 ## Karşılaştırmayı iş başında görün
 
-[![Gerçek bir ortamda kontrollü adaylar: balinalar ve adımlar, dört sayfa, seçim gerekçeleri, kaydet ve devam et.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/1edf6ec2d1be76a45ef3827795be7ceaafc982c9/assets/readme/comparison-quicklook.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4)
+[![DSH’de iki mağaza sayfası yan yana. Birinde arama yapmak diğerindeki sonuçları değiştirmiyor.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-Gerçek bir DSH ortamında kontrollü aday kaydı: balinalar ve canlı adımlar, etkileşimli sayfalar, gerekçeleriyle C seçimi, ardından sonucu kaydedip sohbete devam etme. Bekleme süreleri kesilmiştir; kalan görüntüler özgün hızında oynatılır.
+**3.5.1 ile kaydedildi.** Karşılaştırmayı sohbetten başlatın, iki sayfayı da deneyin ve kör seçim yapın. Değişiklikleri inceleyip uygulamayı onaylayın. Daha sonra kaydı geçmişten açıp uygulamayı geri alın. Kayıtta kontrollü yerel adaylar kullanıldı ve bekleme süreleri kesildi.
 
-[Tam video · 45 saniye](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4) · [Kayıt koşulları ve sonuçlar](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md) · [Tam GIF](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-preview.gif)
+[Tam gösterim · 26 saniye](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [Kayıt koşulları ve önceki dört sürümlü gösterim](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
 
-Bu ekran görüntüleri ve animasyonlar gerçek bir DSH ortamındaki kontrollü adayları gösterir. Gerçek arayüzü ve iş akışını sergilerler; model kalitesi ve zamanlama ayrıca açıklanmıştır.
+[![Gerçek DSH arayüzünde kör seçimden önce iki sayfayı yan yana deneyin. İkisi de ortak kontrollerden geçti.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
-[![Gerçek arayüz: yanıtları ve adımlarıyla birlikte dört etkileşimli sayfa.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)
-
-Her yanıtın kendi sayfasıyla eşit konumda gösterildiği dört sayfanın tamamını doğrudan kullanın. Ortamın sağladığı düşünceleri ve araç çağrılarını incelemek için Adımlar'ı (Steps) açın.
+Gösterimde iki sürüm var. 2–4 sürüm çalıştırabilir, sayfaları kullanabilir veya Adımlar bölümünde ana uygulamanın bildirdiği etkinlikleri görebilirsiniz.
 
 <details>
 <summary>Dört adım</summary>
@@ -99,7 +97,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.6.1.tgz
 ```
 
 </details>
@@ -169,16 +167,16 @@ Adımlar yalnızca model ve ortamın sağladığı bilgileri içerir. Uzun kayı
 
 <p align="center"><sub>Balina yakın çekimi: kontrollü adaylar; betikli model izlenebilmesi için adım başına 9 sn bekler; kırpılmış, diğer bölümler özgün hızındadır.</sub></p>
 
-[![Gerçek arayüz: seçilen sayfanın yanında yanıt, seçim gerekçeleriyle kaydedilmiş.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)
+[![Gerçek DSH arayüzünde uygulamayı onaylamadan önce dosya değişikliklerini inceleyin.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
 
 Odaktayken yanıt sayfanın yanında durur. Seçim gerekçelerini saklayın, değişiklikleri kaydedin veya inceleyin, ardından aynı sohbete dönün.
 
 <details>
 <summary>Daha fazla gerçek görünüm: yanıtlar, ayarlar, İngilizce ve telefon genişliği</summary>
 
-[![Gerçek arayüz: bir projedeki selamlama, projeyi değiştirmeden veya derlemeden dört yanıt alır.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)
+[![Gerçek DSH arayüzünde bir A/B karşılaştırmasına ilk sohbetinden dönün.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
 
-[![Gerçek arayüz: sürüm, stil ve sohbet bağlamı ayarları.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)
+[![Gerçek DSH arayüzünde aday sayısını, stilleri ve sohbet bağlamını ayarlayın.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
 
 [![Gerçek İngilizce arayüz: yan yana üç yanıt, B gerekçelerle seçilmiş.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
 
@@ -438,6 +436,10 @@ Bkz. [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-c
 
 ## Yenilikler
 
+**3.6.1** · Bir karşılaştırma başlayamadığında A|B ayar çubuğu nedenini gösterir; taslak artık hiçbir mesaj olmadan kalmaz. Yerleşik örnek ve paketlenmiş yerel bağımlılıkları olan projeler bağımlılıkları önceden kurar; sayfa zaten hata verdiyse sayfa doğrulaması beklemeyi bırakır. Sürekli hata veren bir model hizmeti açıkça belirtilir ve otomatik yeniden denemeler gösterilir. Silinen veya taşınan bir projenin kopyaları kopya alanından serbest bırakılabilir; geçmiş bu karşılaştırmaları işaretler.
+
+**3.5.1** · Sunucu boş yanıt veya hata sayfası döndürdüğünde karşılaştırma paneli nasıl devam edeceğinizi gösterir. Karşılaştırma modunu hızlıca değiştirdiğinizde geciken model listeleri ve hatalar son seçiminizi etkilemez. Geçmiş listesi kaydedilen, geri alınan ve işlem gerektiren sonuçları doğrudan gösterir.
+
 **3.4.1** · Karşılaştırmaları ilk klasör adıyla veya projenin tam yoluyla bulun. Uzun yollar yazma alanının üzerinde tek satırda gösterilir. Kopyalamak için yolu açabilirsiniz. Seçtiğiniz bir mesaj değiştirilir veya silinirse göndermeden önce yeniden seçin. Uzun alıntıların başı ve sonu korunur. Dosyalar arasında geçiş yaparken yalnızca seçili dosya görünür. Yanıtları ve kod bloklarını karşılaştırma penceresinden kopyalayabilirsiniz.
 
 **3.3.1** · Aday sonuçları hâlâ beklemedeyken programatik durum okumaları artık çalışıyor. Yazma alanı meşgulse rehber taslağınızı korur ve yeniden denemenize izin verir.
@@ -508,6 +510,6 @@ MIT
 
 [Yaşam boyu tanımı ve otomatik yenileme](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md)
 
-Yıldız rozeti GitHub'ı yaklaşık beş dakikalık önbellekle okur. Kümülatif npm istekleri her gün 19:00 Asia/Shanghai saatinde yenilenir; yürütme gecikebilir.
+GitHub yıldız sayısı ve toplam npm indirme sayısı her gün Çin saatiyle 19.00'da (UTC+8) birlikte güncellenir. İş akışı gecikebilir.
 
 <!-- project-growth:end -->

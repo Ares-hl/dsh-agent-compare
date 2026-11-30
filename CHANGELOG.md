@@ -1,5 +1,42 @@
 # Changelog
 
+## 3.6.1
+
+3.5.1 was prepared but not published; its changes are part of this release and listed after the new ones.
+
+- **Upgrade note.** A record in which a version wrote files outside its own copy carries `outsideWrites`. Releases before 3.6.1 cannot read such a record; they list it as read-only history and do not change it.
+- A version whose file writes reach outside its own copy can no longer be adopted, and a version whose copy another version wrote into is marked the same way, with the affected paths. On DSH 0.2.2-rc.1 for Windows, a relative path such as `../B/index.html` in a version's write tool reached a sibling copy; until the host confines these writes, the comparison detects them instead of presenting the result as that version's own.
+- A comparison that cannot start now says why beside the A|B settings. In a new conversation the draft used to stay in place without any message, for example while another comparison was still running or before both models of a cross-model comparison were chosen.
+- Answers are kept whole up to 60,000 characters instead of being cut at 8,000 without notice; a longer answer ends on a complete character with […].
+- Dependencies install ahead of time when the lockfile names a packed package file inside the project, as the built-in example does. The file is copied with the manifests and fingerprinted; a version that changes it installs on its own. In the controlled setup, three Vite versions installed in 1.5–3 seconds instead of 12–14.
+- Page acceptance ends after a failed step once the page has thrown an uncaught error, instead of waiting out every remaining step. A broken example page reports in about 30 seconds instead of about 90.
+- Replies and plain pages no longer show "Installing dependencies". Checking the sealed copy is part of sealing; the installation stage appears only when something is installed.
+- When the model service keeps failing after DSH's own retries, the version reports a failed model request, and the service's response is shown after the reveal, instead of a sealing failure. Each automatic retry appears as a step with its failure class and attempt number, without the service's words, which can name a model in a blind cross-model comparison.
+- Copies whose source project was deleted or moved can be released from the copy space, and history marks these comparisons. Ownership is proven from the run's own copies folder and the copy's Git pointer into the missing project; anything else is kept.
+- A conversation whose folder was moved or deleted says so in the settings instead of failing to load them.
+- A version that failed without writing files, or that a host restart stopped before it wrote anything, no longer offers to verify written changes; the comparison suggests running the same request again.
+- Undoing a save to an ordinary folder names the hidden folder that keeps the removed files. Saving a version as a branch names the branch, states that the current files are unchanged and can copy the name.
+- A comparison whose other versions were stopped or failed compares answers by content and hides the preview size controls.
+- The English interface translates generated acceptance steps, copy-space reasons, model failures, host-stop messages and refusals, and no longer doubles a space next to translated words.
+
+## 3.5.1
+
+- Accept the live peer supplied by DSH's authenticated route and preserve the existing connection check on older hosts. The installed package supplies the version shown by the interface. Thanks to @hengxin for reporting the DSH 0.2.2 admission failure and proposing a fix in #222.
+- When an empty host response or a proxy error arrives, show a readable response in Chinese or English and provide a clear way to retry. A failed model lookup ends its loading status.
+- Apply the newest model list after a comparison mode change. Late results and errors from cancelled requests stay separate from the current choices.
+- Keep the draft and offer a retry when saved settings are unreadable or incomplete. Show editable controls after reading valid settings.
+- Recover from incomplete project and model responses without losing the DSH composer.
+- Browser checks reject text in fully clipped, collapsed or scaled-away boxes. A visible floating hint can still satisfy a check independently of the hidden text beside it.
+- Show saved, undone and needs-attention outcomes directly in history. Use the singular for one comparison in English.
+- Retry a failed file read in place and keep the copy action bound to the selected file.
+- Keep the full adoption action readable on narrow Chinese layouts.
+- Keep preview fields clear of the sticky action bar when a short comparison window scrolls them into view.
+- Keep the highlight aligned with the selected setting when a window is resized. Changing the setting still moves the highlight to the new choice.
+- Reopen an exited preview from its saved candidate without starting the comparison again or stopping the other preview.
+- Return to the same comparison or guide when DSH reloads the plugin within the current page. Pending actions still require their own confirmation.
+- Let users retry the same reason after a failed save without creating background retries.
+- Identify a Windows host workspace permission failure and offer verification of the retained candidate after the environment is corrected.
+
 ## 3.4.1
 
 - Read the complete guide in Turkish. The new translation is packaged and verified alongside the other guides. Thanks to @Burakceliks for the translation.

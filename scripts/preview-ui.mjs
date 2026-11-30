@@ -226,6 +226,8 @@ window.fetch = async (url, init) => {
   }
   if (m[1] === 'version') return new Response(JSON.stringify(${JSON.stringify(error)}==='old-backend'?{ok:false,error:'unknown method version'}:{ok:true,value:{pluginVersion:${JSON.stringify(error)}==='stale-backend'?'3.0.0':${JSON.stringify(error)}==='previous-backend'?'3.3.1':${JSON.stringify(packageVersion)}}}),{status:${JSON.stringify(error)}==='old-backend'?404:200,headers:{'content-type':'application/json'}});
   if (m[1] === ${JSON.stringify(error)}) return new Response(JSON.stringify({ok:false,error:'请求失败，请重试'}),{status:503});
+  if (m[1] === 'setup' && ${JSON.stringify(error === 'setup-malformed')}) return Response.json({ok:true,value:{current:undefined}});
+  if (m[1] === 'models' && ${JSON.stringify(error === 'models-malformed')}) return Response.json({ok:true,value:{models:[null]}});
   if (m[1] === 'setup' && ${JSON.stringify(error === 'setup-slow')}) await new Promise(resolve=>setTimeout(resolve,5000));
   if (m[1] === 'shot') {
     const plan = window.__shotPlans.shift() ?? {};
@@ -237,6 +239,7 @@ window.fetch = async (url, init) => {
     return new Response(JSON.stringify({ok:true,value:{dataUrl}}),{headers:{'content-type':'application/json'}});
   }
   if (m[1] === 'preferences') {
+    if (${JSON.stringify(error)} === 'preferences-missing-value' && body.value === undefined) return Response.json({ ok: true });
     if (${JSON.stringify(error)} === 'preferences-pending' && body.value === undefined) await new Promise(resolve => { window.__releasePreferences=resolve });
     return realFetch('/harness/preferences',init);
   }
@@ -284,7 +287,8 @@ window.fetch = async (url, init) => {
   return new Response(snapshot,{status:pending?.error?503:200,headers:{'content-type':'application/json'}});
 };
 window.__ModuleLoader__ = {load:({factory})=>{
-  const mod=factory(id=>{if(id==='react')return React;throw new Error('unexpected require '+id)}), regs={};
+  const require=id=>{if(id==='react')return React;throw new Error('unexpected require '+id)};
+  const regs={};
   const subscribers=new Set(); let claim,leadingSeparator='';
   let input={draft:'',draftRev:0,phase:'plain',attachmentIds:[],occurrences:[{source:'file',ref:'src/App.tsx',clipboardText:'src/App.tsx'}]};
   const notify=()=>{for(const fn of subscribers)fn()};
@@ -336,15 +340,35 @@ window.__ModuleLoader__ = {load:({factory})=>{
   if (${JSON.stringify(error)} === 'missing-execute') delete remote.commands.execute;
   if (${JSON.stringify(error)} === 'missing-anchor') document.querySelector('[data-conversation-header-corner]')?.remove();
   const events = ${JSON.stringify(error)} === 'missing-notify' ? {} : {dispatch:()=>{if (${JSON.stringify(error)} === 'throwing-notify') throw new Error('notification unavailable');return [(sessionId,name,result)=>window.__commandAcks.push({sessionId,name,result})]}};
-  mod.apply({get:n=>n==='sessions'?{scope:()=>scope}:undefined,remote,events,slots:{inject:(n,cb)=>cb(),register:(spec,C)=>{regs[spec.name]={spec,C};return()=>{}}}});
+  let dispose=()=>{};
+  const activate=()=>factory(require).apply({
+    get:n=>n==='sessions'?{scope:()=>scope}:undefined,remote,events,effect:start=>{dispose=start()},
+    slots:{inject:(n,cb)=>cb(),register:(spec,C)=>{regs[spec.name]={spec,C};return()=>{delete regs[spec.name]}}},
+  });
+  activate();
   const blank=${JSON.stringify(state==='blank'||state==='blank-history')};
   const headerRoots={normal:ReactDOM.createRoot(document.getElementById('btn')),hero:ReactDOM.createRoot(document.getElementById('hero-options'))};
   window.__switchHeader=(sessionId,isBlank)=>{for(const [key,slot,visible]of [['normal','conversation.session.header.utilities',!isBlank],['hero','conversation.hero.options',isBlank]]){const item=regs[slot];headerRoots[key].render(visible?React.createElement(item.C,{...item.spec.inject(sessionId),key:sessionId}):null)}};
   window.__switchHeader('s1',blank);
-  const overlay=regs['shell.overlay'];ReactDOM.createRoot(document.getElementById('overlay')).render(React.createElement(overlay.C,overlay.spec.inject()));
+  let overlayRoot;
+  const mountOverlay=()=>{
+    const overlay=regs['shell.overlay'];
+    overlayRoot=ReactDOM.createRoot(document.getElementById('overlay'));
+    overlayRoot.render(React.createElement(overlay.C,overlay.spec.inject()));
+  };
+  mountOverlay();
   const composerRoots={mode:ReactDOM.createRoot(document.getElementById('mode')),settings:ReactDOM.createRoot(document.getElementById('settings'))};
   window.__switchComposer=(sessionId,isBlank)=>{for(const [slot,id]of [['conversation.input.left','mode'],['conversation.input.dock','settings']]){const item=regs[slot];composerRoots[id].render(React.createElement(item.C,{...item.spec.inject(sessionId),session:{blank:isBlank}}))}};
   window.__switchComposer('s1',blank);
+  window.__reloadComparison=async(pauseMs=0)=>{
+    dispose();
+    overlayRoot.unmount();
+    if(pauseMs)await new Promise(resolve=>setTimeout(resolve,pauseMs));
+    activate();
+    window.__switchHeader('s1',blank);
+    window.__switchComposer('s1',blank);
+    mountOverlay();
+  };
   if(${JSON.stringify(state==='inline' || state==='inline-running')}) renderCommand({kind:'success',text:'A|B 比较已开始 · 运行 0a1b2c3d'});
   else if(${JSON.stringify(!['start','closed','compose','blank','blank-history','folder-start'].includes(state))}) {
     const ready = selector => new Promise((resolve, reject) => {

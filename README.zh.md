@@ -12,8 +12,8 @@
 [![npm 累计下载请求 · 389,593](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH插件市场下载榜 · 工作流与自动化第 1 名](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/zh/categories/workflow/)
 
-[![dsh.so · 周下载榜 #5](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
-[![dsh.so · 周 Star 增长榜 #19](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-stars.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · 周下载榜 #7](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · 周 Star 增长榜 #30](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-stars.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
 
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
@@ -30,7 +30,7 @@
 
 **鲸挑细选 · Agent Compare** 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的比较插件，安装名为 `dsh-agent-compare`。在主对话里，把同一需求交给 2–4 个版本，比较回答、文件或可运行网页，再选出更符合你想法的一版。支持 **DSH Desktop + Web**，产品界面可切换中文和 English。
 
-<p align="center"><a href="#demo">看 45 秒演示</a> · <a href="#install">安装到 Desktop / Web</a> · <a href="#support">查兼容范围</a></p>
+<p align="center"><a href="#demo">看真实比较演示</a> · <a href="#install">安装到 Desktop / Web</a> · <a href="#support">查兼容范围</a></p>
 
 <a id="demo"></a>
 <a id="看一场完整的大肥鱼赛马"></a>
@@ -39,17 +39,15 @@
 
 ## 先看一次完整比较
 
-[![真实宿主固定候选演示：蓝鲸与步骤、四版页面、选择理由和保存后继续。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/1edf6ec2d1be76a45ef3827795be7ceaafc982c9/assets/readme/comparison-quicklook.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4)
+[![DSH 并排显示两版商店网页，搜索一版时另一版仍保留原结果。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-真实 DSH 宿主中的固定候选演示：从蓝鲸工作、展开步骤，到体验页面、选择 C 并说明理由，再保存结果、继续主对话。视频剪去等待，其余按原速播放。
+**3.5.1 实拍。** 在主对话发起比较，试用两版网页，盲选后审查并确认采用，再从历史记录打开并撤销。录制使用本地固定候选，剪去了等待，操作按原速播放。
 
-[完整视频 · 45 秒](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-workflow.mp4) · [录制条件与结果](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md) · [完整 GIF](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/media/comparison-preview.gif)
+[完整演示 · 26 秒](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [录制条件与四版历史演示](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
 
-下面的截图与动图来自真实 DSH 宿主中的固定候选。它们展示实际界面与操作流程；模型生成质量、耗时和 UI 演示分开说明。
+[![真实 DSH 界面：盲选前并排操作两版网页，两版均通过共同验收。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
-[![真实界面：四版可操作页面及各自的回复和步骤。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)
-
-四版页面可以直接操作，回复与页面同等呈现；展开「过程」还能看到思考与工具调用。
+演示用两版呈现操作。实际使用时可选 2–4 版，直接操作页面，或展开「过程」查看宿主提供的步骤。
 
 <details>
 <summary>四步比较流程</summary>
@@ -100,7 +98,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
+dsh plugin --profile web add ./dsh-agent-compare-3.6.1.tgz
 ```
 
 </details>
@@ -170,16 +168,16 @@ dsh plugin --profile web add ./dsh-agent-compare-3.4.1.tgz
 
 <p align="center"><sub>大肥鱼特写：固定候选，脚本模型每步等 9 秒，方便看清；有剪辑，其余原速。</sub></p>
 
-[![真实界面：回复与选中页面并排，保存结果并记录选择理由。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)
+[![真实 DSH 界面：采用前核对文件变更，再确认写入。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
 
 专注一版时，回复与页面并排；选定理由、保存或审查采用之后，继续原来的主对话。
 
 <details>
 <summary>更多真实界面：回答、设置、English 与手机宽度</summary>
 
-[![真实界面：在项目里打招呼，得到四种回答，没有修改或构建项目。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)
+[![真实 DSH 界面：在主对话查看原来的 A/B 比较。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
 
-[![真实界面：设置版本、风格和主对话上下文。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)
+[![真实 DSH 界面：选择比较版数、风格与主对话上下文。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
 
 [![真实英文界面：三版回答并排，B 被选中并记录理由。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
 
@@ -473,6 +471,10 @@ node scripts/preview-ui.mjs
 
 ## 版本更新
 
+**3.6.1** · 比较没能开始时，A|B 设置条会说明原因，草稿不再没有任何提示地留在输入框。内置示例和带本地打包依赖的项目会提前装好依赖，页面已经报错时验收不再白等。模型服务持续出错时直接说明，并显示自动重试。原项目被删除或移走后，它留下的副本可以在副本空间释放，历史记录会标出这些比较。
+
+**3.5.1** · 比较服务返回空响应或错误页时，界面会给出适合当前语言的恢复提示。快速切换比较方式时，迟到的模型列表和错误提示不会覆盖最新选择。历史记录直接显示已保存、已撤销和需要处理等结果。
+
 **3.4.1** · 可以用原文件夹名或完整项目路径找回比较。输入框上方的长路径收起为一行，点开即可查看和复制。如果手选的消息被改写或移除，发送前会提示重选。长消息同时保留开头和结尾。切换候选文件时只显示当前选中的内容，回答和代码块支持在比较弹窗内复制。
 
 **3.3.1** · 程序化查询比较状态时可读取尚未生成结果的候选。输入框忙碌时，使用教程会保留草稿并提示重试。
@@ -546,6 +548,6 @@ MIT
 
 [累计统计口径与自动刷新](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md)
 
-Star 徽章读取 GitHub，缓存约 5 分钟。npm 累计数每天北京时间 19:00 刷新；实际执行可能因排队延迟。
+Star 徽章与 npm 累计下载量每天北京时间 19:00 一起刷新。实际执行可能因排队延迟。
 
 <!-- project-growth:end -->

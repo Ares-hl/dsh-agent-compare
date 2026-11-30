@@ -15,13 +15,16 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
+import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import manifest from '../../package.json' with { type: 'json' }
 import {
   Comparer, ChoiceChangedError, publicView, RunStore, RecordUnavailableError, defaultHome, createExampleRepo, exampleTask, DEFAULT_GENERATION_MS, CANDIDATE_LABELS, PICK_REASONS,
   type PickReason, type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type CandidateLabel, type RunRecord, type Usage,
 } from '../core/index.ts'
 import { identitiesShown } from '../core/run-view.ts'
+import { sourceMissing } from '../core/copy-resources.ts'
 import { EMPTY_TRACE, traceView } from '../core/trace.ts'
 import { traceOf } from './trace.ts'
 import { commandResultText, parseAbInput } from './conversation.ts'
@@ -39,9 +42,10 @@ import { withCurrentComparisonState, type ComparisonAssembly } from './current-s
 import { assertComparisonActionRoutes, dispatchComparisonAction } from './action-access.ts'
 import { startToolComparison, type StartToolArgs } from './start-tool.ts'
 import { hostCapabilities } from './capabilities.ts'
-import { HttpError, readBody } from './request.ts'
+import { HttpError, readBody, routeRejection, type RouteConnection, type RoutePeer } from './request.ts'
 
 export const name = 'agent-compare'
+export const version = manifest.version
 // webServer/connection are optional: headless and SDK profiles have no Web UI,
 // and the tools must still work there.
 export const inject = ['tools', 'agents']
@@ -59,7 +63,6 @@ export interface Config {
   home?: string
 }
 
-const VERSION = '3.4.1'
 const ROUTE = '/agent-compare/api'
 
 // Minimal structural views of the host services this plugin touches.
@@ -95,8 +98,8 @@ interface ToolExec { readonly callId?: string; readonly agent?: AgentLike; reado
 interface ContentBlock { readonly type: string; readonly text?: string }
 interface Activation { readonly childId: string; readonly result: Promise<{ output: readonly ContentBlock[]; stopReason: string; diagnostic?: string }>; dispose(): Promise<void> }
 interface WebCtx {
-  webServer: { register(route: { kind: 'prefix' | 'exact'; path: string; handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void }): () => void }
-  connection: { requestRejection(req: IncomingMessage): unknown }
+  webServer: { register(route: { kind: 'prefix' | 'exact'; path: string; auth: 'required'; handler: (req: IncomingMessage, res: ServerResponse, peer?: RoutePeer) => Promise<void> | void }): () => void }
+  connection: RouteConnection
   effect(fn: () => () => void | Promise<void>, label?: string): void
 }
 interface HostCtx {
@@ -187,6 +190,59 @@ export function stopReasonOf(events: readonly SessionEvent[]): string {
     default: return 'error'
   }
 }
+
+/**
+ * What the model service said when the epoch's last turn ended in an error,
+ * after DSH's own retries: the provider's code and message, shortened.
+ */
+export function turnFailure(events: readonly SessionEvent[]): string | undefined {
+  const reason = events.filter((e) => e.type === 'turn/end').at(-1)?.data?.reason
+  if (reason?.kind !== 'error') return undefined
+  const error = (reason.error ?? reason.failure) as { message?: unknown; code?: unknown } | undefined
+  const message = typeof error?.message === 'string' ? error.message.replace(/\s+/g, ' ').trim() : ''
+  const code = typeof error?.code === 'string' ? error.code : ''
+  const text = [code, message].filter(Boolean).join(' · ')
+  return text ? text.slice(0, 300) : undefined
+}
+
+/** The real path when it can be read (short names, junctions), otherwise the path as given. */
+function realOrSelf(target: string): string {
+  try { return realpathSync.native(target) } catch { return target }
+}
+
+/** Tools that write a file named by an argument. */
+const FILE_WRITE_TOOLS = new Set(['write', 'edit', 'multi_edit', 'multiedit', 'apply_patch', 'notebook_edit'])
+
+/**
+ * Files a version's own tool calls wrote outside its working directory. The
+ * host is asked to confine writes to the copy, but a relative path such as
+ * `../B/index.html` has been seen to reach a sibling copy, so every completed
+ * write is checked against the directory the version was given.
+ */
+export function writesOutside(events: readonly SessionEvent[], cwd: string): string[] {
+  const calls = new Map<string, string>()
+  const failed = new Set<string>()
+  for (const e of events) {
+    if (e.type === 'tool/call' && typeof e.data?.name === 'string' && FILE_WRITE_TOOLS.has(e.data.name.toLowerCase())) {
+      let args: Record<string, unknown> | undefined
+      try { args = typeof e.data.arguments === 'string' ? JSON.parse(e.data.arguments) : e.data.arguments } catch { continue }
+      const raw = args?.file_path ?? args?.path ?? args?.notebook_path
+      if (typeof raw !== 'string' || !raw.trim()) continue
+      const target = path.resolve(cwd, raw)
+      if (!insideDirectory(cwd, target) && !insideDirectory(realOrSelf(cwd), realOrSelf(target))) calls.set(String(e.data.callId ?? `call-${calls.size}`), target)
+    } else if (e.type === 'tool/result') {
+      const message = e.data?.message ?? {}
+      if (message.isError === true) failed.add(String(message.toolCallId ?? message.source?.callId ?? ''))
+    }
+  }
+  return [...new Set([...calls].filter(([id]) => !failed.has(id)).map(([, target]) => target))].slice(0, 50)
+}
+
+/** The conversation's folder no longer exists; the settings strip says so instead of failing. */
+export const FOLDER_MISSING = '找不到这个对话的文件夹，它可能已被移动或删除。请在 DSH 中打开现有文件夹里的对话。'
+
+/** The /ab command was stopped before the comparison was admitted. */
+export const COMMAND_STOPPED = '比较在开始前停止了：这条命令被中断（例如页面关闭、刷新或点了停止），没有创建任何副本。请重新发送需求。'
 
 /** How long a finished turn must stay finished, with nothing queued, before the candidate counts as done. */
 export const SETTLE_MS = 800
@@ -310,8 +366,12 @@ export class IsolatedSessionRunner implements AgentRunner {
       const events = child.session.snapshotEvents(start)
       const summary = finalText(events)
       const actual = observedRoute(child)
+      const failure = req.signal.aborted ? undefined : turnFailure(events)
+      const outside = writesOutside(events, req.cwd)
       return {
         stopReason: req.signal.aborted ? 'aborted' : stopReasonOf(events),
+        ...(failure === undefined ? {} : { failure }),
+        ...(outside.length ? { outsideWrites: outside } : {}),
         childId: child.session.id,
         ...(summary === '' ? {} : { summary }),
         usage: usageFromEvents(events),
@@ -441,7 +501,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   const comparer = new Comparer({
     store,
     runner,
-    version: VERSION,
+    version,
     prepareProjectProcess: createProjectProcess(() => ctx.get('sandbox') as ProjectSandbox | undefined, undefined, undefined, bundledPnpm),
     generationMs: (config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000) * 60_000,
     maxActiveRuns: config.maxActiveRuns ?? 1,
@@ -568,6 +628,9 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
           })
           return { kind: 'success', text: commandResultText(r.runId) }
         } catch (error) {
+          // DSH stops a command when its page closes or the user stops it; the
+          // platform's own abort message says nothing about what to do next.
+          if ((error as Error).name === 'AbortError') return { kind: 'error', text: COMMAND_STOPPED }
           return { kind: 'error', text: (error as Error).message }
         }
       },
@@ -587,6 +650,9 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
    * before showing anything, so no model is asked.
    */
   const describeProject = async (cwd: string | undefined): Promise<ProjectDescription> => {
+    // A conversation outlives its folder: a moved or deleted folder is a state
+    // to explain, not a server error.
+    if (cwd?.trim() && !existsSync(path.resolve(cwd))) return { path: path.resolve(cwd), supported: false, workspace: 'folder', reason: FOLDER_MISSING }
     const workspace = await resolveWorkspace(cwd)
     if (workspace.kind === 'folder') return { path: workspace.folder ?? '', supported: true, workspace: 'folder', canEnableGit: workspace.folder !== undefined }
     const dir = workspace.projectPath ? path.join(workspace.root, ...workspace.projectPath.split('/')) : workspace.root
@@ -620,7 +686,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   }
   const api: Record<string, Handler> = {
     // Lets the interface notice it was updated while DSH still runs an older backend.
-    async version() { return { pluginVersion: VERSION } },
+    async version() { return { pluginVersion: version } },
     async preferences(b, signal) {
       const agent = await agentFor(b, signal)
       return b.value === undefined ? preferences.load(agent.session.id) : preferences.save(agent.session.id, b.value)
@@ -628,11 +694,13 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     async setup(b, signal) {
       const agent = await agentFor(b, signal)
       const project = await describeProject(agent.session.header.cwd)
-      return { hostVersion: VERSION, pluginVersion: VERSION, dshVersion: await runtimeVersion, projectProcess: { platform: process.platform, windowsCompatControl: true }, features: { currentComparisonContext: 'scoped-assembly-v1' }, capabilities: await capabilities(), current: currentRoute(agent), project, generationMinutes: config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000 }
+      return { hostVersion: version, pluginVersion: version, dshVersion: await runtimeVersion, projectProcess: { platform: process.platform, windowsCompatControl: true }, features: { currentComparisonContext: 'scoped-assembly-v1' }, capabilities: await capabilities(), current: currentRoute(agent), project, generationMinutes: config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000 }
     },
     async list(b) {
       const page = await historyPage(store, b)
-      return { ...page, runs: await Promise.all(page.runs.map(present)), isolation: runner.isolation }
+      // Copies of a deleted source can never be adopted again; history points them out so they can be released.
+      const orphaned = async (record: RunRecord): Promise<boolean> => !record.copiesReleasedAt && record.isolation === 'own-root' && existsSync(store.copies(record.runId)) && await sourceMissing(record.baseline.repoRoot).catch(() => false)
+      return { ...page, runs: await Promise.all(page.runs.map(async record => ({ ...(await present(record) as object), ...(await orphaned(record) ? { copiesOrphaned: true } : {}) }))), isolation: runner.isolation }
     },
     /** Recent visible conversation entries the user can tick for both candidates. */
     async contextEntries(b, signal) {
@@ -844,8 +912,11 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   ctx.inject(['webServer', 'connection'], (web) => web.effect(() => web.webServer.register({
     kind: 'prefix',
     path: ROUTE,
-    handler: async (req, res) => {
-      if (web.connection.requestRejection(req) !== undefined) return json(res, 403, { ok: false, error: 'forbidden' })
+    auth: 'required',
+    handler: async (req, res, peer) => {
+      const rejection = await routeRejection(req, web.connection, peer)
+      if (rejection === 503) return json(res, 503, { ok: false, error: 'comparison route admission unavailable', code: 'comparison_route_unavailable' })
+      if (rejection !== undefined) return json(res, rejection, { ok: false, error: 'forbidden', code: 'comparison_auth_required' })
       if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' })
       const method = new URL(req.url ?? '/', 'http://dsh.internal').pathname.slice(ROUTE.length + 1)
       const handler = Object.hasOwn(api, method) ? api[method] : undefined

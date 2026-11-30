@@ -8,7 +8,7 @@
  * this directory is compared, and a folder outside Git can be turned into a
  * repository on request.
  */
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { t } from './i18n.js'
 import { Diagnostic } from './language.js'
 import { parseMarkdown, type Block, type Inline } from './markdown.js'
@@ -116,7 +116,9 @@ export function FilesView({ run, c, call, source = false }: { run: Run; c: Cand;
   const [selected, setOpen] = useState<string>()
   const open = selected && files.includes(selected) ? selected : files.find(file => /(^|[\\/])index\.html?$/i.test(file)) ?? files.find(isPage) ?? files[0]
   const [asCode, setAsCode] = useState(source)
-  const key = JSON.stringify([run.runId, c.label, open])
+  const selectedButton = useRef<HTMLButtonElement>(null)
+  const [readAttempt, setReadAttempt] = useState(0)
+  const key = JSON.stringify([run.runId, c.label, open, readAttempt])
   const [read, setRead] = useState<{ key: string; content?: FileContent; error?: string }>()
   const content = read?.key === key ? read.content : undefined
   const error = read?.key === key ? read.error : undefined
@@ -136,7 +138,7 @@ export function FilesView({ run, c, call, source = false }: { run: Run; c: Cand;
         {files.map(file => {
           const extension = /\.([a-z\d]{1,9})$/i.exec(file)?.[1]?.toUpperCase()
           return <li key={file}>
-            <button type="button" className={`ac-file${open === file ? ' on' : ''}`} aria-label={file} aria-pressed={open === file} onClick={() => setOpen(file)} title={file}>
+            <button type="button" ref={open === file ? selectedButton : undefined} className={`ac-file${open === file ? ' on' : ''}`} aria-label={file} aria-pressed={open === file} onClick={() => setOpen(file)} title={file}>
               <svg aria-hidden="true" width="15" height="17" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 1.5h6L13 6v10.5H3ZM9 1.5V6h4M5.5 10h5M5.5 13h4"/></svg>
               <span>{file}</span>{extension && <small aria-hidden="true">{extension}</small>}
             </button>
@@ -145,7 +147,7 @@ export function FilesView({ run, c, call, source = false }: { run: Run; c: Cand;
         })}
       </ul>
       <div className="ac-file-view" aria-live="polite">
-        {error ? <p className="ac-feedback" role="alert"><Diagnostic text={error} /></p>
+        {error ? <p className="ac-feedback" role="alert"><Diagnostic text={error} />{' '}<button type="button" className="ac-text-btn" onClick={() => { selectedButton.current?.focus(); setReadAttempt(attempt => attempt + 1) }}>{t("重新读取文件")}</button></p>
           : content === undefined ? <p className="ac-meta" role="status">{open ? t("正在读取文件…") : t("这一版没有写文件")}</p>
           : content.deleted ? <p className="ac-meta">{t("这一版删除了这个文件")}</p>
           : content.binary || content.text === undefined ? <p className="ac-meta">{t("二进制或过大的文件（{0}），不在这里显示", { 0: bytes(content.size) })}</p>
