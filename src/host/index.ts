@@ -189,6 +189,23 @@ export function stopReasonOf(events: readonly SessionEvent[]): string {
   }
 }
 
+/**
+ * What the model service said when the epoch's last turn ended in an error,
+ * after DSH's own retries: the provider's code and message, shortened.
+ */
+export function turnFailure(events: readonly SessionEvent[]): string | undefined {
+  const reason = events.filter((e) => e.type === 'turn/end').at(-1)?.data?.reason
+  if (reason?.kind !== 'error') return undefined
+  const error = (reason.error ?? reason.failure) as { message?: unknown; code?: unknown } | undefined
+  const message = typeof error?.message === 'string' ? error.message.replace(/\s+/g, ' ').trim() : ''
+  const code = typeof error?.code === 'string' ? error.code : ''
+  const text = [code, message].filter(Boolean).join(' · ')
+  return text ? text.slice(0, 300) : undefined
+}
+
+/** The /ab command was stopped before the comparison was admitted. */
+export const COMMAND_STOPPED = '比较在开始前停止了：这条命令被中断（例如页面关闭、刷新或点了停止），没有创建任何副本。请重新发送需求。'
+
 /** How long a finished turn must stay finished, with nothing queued, before the candidate counts as done. */
 export const SETTLE_MS = 800
 /** After a stop, how long to wait for the session to end its turn before sealing what it wrote. */
@@ -311,8 +328,10 @@ export class IsolatedSessionRunner implements AgentRunner {
       const events = child.session.snapshotEvents(start)
       const summary = finalText(events)
       const actual = observedRoute(child)
+      const failure = req.signal.aborted ? undefined : turnFailure(events)
       return {
         stopReason: req.signal.aborted ? 'aborted' : stopReasonOf(events),
+        ...(failure === undefined ? {} : { failure }),
         childId: child.session.id,
         ...(summary === '' ? {} : { summary }),
         usage: usageFromEvents(events),
@@ -569,6 +588,9 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
           })
           return { kind: 'success', text: commandResultText(r.runId) }
         } catch (error) {
+          // DSH stops a command when its page closes or the user stops it; the
+          // platform's own abort message says nothing about what to do next.
+          if ((error as Error).name === 'AbortError') return { kind: 'error', text: COMMAND_STOPPED }
           return { kind: 'error', text: (error as Error).message }
         }
       },

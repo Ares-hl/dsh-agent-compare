@@ -118,6 +118,13 @@ export declare function progressOf(events: readonly SessionEvent[]): {
 };
 /** Map the epoch's last turn ending onto the subagent stop-reason vocabulary. */
 export declare function stopReasonOf(events: readonly SessionEvent[]): string;
+/**
+ * What the model service said when the epoch's last turn ended in an error,
+ * after DSH's own retries: the provider's code and message, shortened.
+ */
+export declare function turnFailure(events: readonly SessionEvent[]): string | undefined;
+/** The /ab command was stopped before the comparison was admitted. */
+export declare const COMMAND_STOPPED = "\u6BD4\u8F83\u5728\u5F00\u59CB\u524D\u505C\u6B62\u4E86\uFF1A\u8FD9\u6761\u547D\u4EE4\u88AB\u4E2D\u65AD\uFF08\u4F8B\u5982\u9875\u9762\u5173\u95ED\u3001\u5237\u65B0\u6216\u70B9\u4E86\u505C\u6B62\uFF09\uFF0C\u6CA1\u6709\u521B\u5EFA\u4EFB\u4F55\u526F\u672C\u3002\u8BF7\u91CD\u65B0\u53D1\u9001\u9700\u6C42\u3002";
 /** How long a finished turn must stay finished, with nothing queued, before the candidate counts as done. */
 export declare const SETTLE_MS = 800;
 /** After a stop, how long to wait for the session to end its turn before sealing what it wrote. */

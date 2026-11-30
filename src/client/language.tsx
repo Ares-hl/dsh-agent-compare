@@ -13,9 +13,15 @@ export function LanguageControl({ compact = false }: { compact?: boolean }): Rea
   </label>
 }
 
+/** A known first line followed by the service's own words, which are shown as written. */
+const SERVICE_SAID = /^([^\n]+)\n模型服务返回：([\s\S]+)$/
+
 export function Diagnostic({ text }: { text?: string }): React.ReactElement | null {
   const [expanded, setExpanded] = useState(false)
   if (!text) return null
+  const said = SERVICE_SAID.exec(text)
+  const lead = said ? translatedDiagnostic(said[1]!) : undefined
+  if (said && lead !== undefined) return <span>{lead}{t(' 模型服务返回：')}<code className="ac-service-said">{said[2]}</code></span>
   const translated = localizeResponseProblem(text) ?? translatedDiagnostic(text)
   if (translated !== undefined) return <span>{translated}</span>
   return <span className="ac-diagnostic" lang={currentLocale()}>

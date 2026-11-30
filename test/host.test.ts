@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import path from 'node:path'
-import { IsolatedSessionRunner, finalText, insideDirectory, progressOf, stopReasonOf, usageFromEvents } from '../src/host/index.ts'
+import { IsolatedSessionRunner, finalText, insideDirectory, progressOf, stopReasonOf, turnFailure, usageFromEvents } from '../src/host/index.ts'
 
 describe('example repository detection', () => {
   it('accepts the directory and its descendants only', () => {
@@ -139,6 +139,12 @@ describe('session log readers', () => {
     expect(stopReasonOf([{ type: 'turn/end', data: { reason: { kind: 'max-tokens' } } }])).toBe('max-tokens')
     expect(stopReasonOf([{ type: 'turn/end', data: { reason: { kind: 'blocked' } } }])).toBe('refusal')
     expect(stopReasonOf([{ type: 'turn/end', data: { reason: { kind: 'something-new' } } }])).toBe('error')
+  })
+  it('keeps what the model service said when a turn ends in an error', () => {
+    expect(turnFailure([{ type: 'turn/end', data: { reason: { kind: 'completed' } } }])).toBeUndefined()
+    expect(turnFailure([{ type: 'turn/end', data: { reason: { kind: 'error', error: { message: '500: {"message":"upstream\n failure"}', code: 'SERVER' } } } }])).toBe('SERVER · 500: {"message":"upstream failure"}')
+    expect(turnFailure([{ type: 'turn/end', data: { reason: { kind: 'error', failure: { message: 'x'.repeat(500) } } } }])).toHaveLength(300)
+    expect(turnFailure([{ type: 'turn/end', data: { reason: { kind: 'error' } } }])).toBeUndefined()
   })
   it('selects the last non-empty assistant message', () => {
     expect(finalText([

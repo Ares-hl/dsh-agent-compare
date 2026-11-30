@@ -173,12 +173,34 @@ describe('dependencies installed while versions generate', () => {
     const dir = await tmp('ac-warm')
     await writeFile(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', dependencies: { a: '1.0.0' } }))
     await writeFile(path.join(dir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/a': { version: '1.0.0', resolved: 'https://registry.npmjs.org/a/-/a-1.0.0.tgz' } } }))
-    expect(await warmable(dir)).toEqual({ ok: true })
+    expect(await warmable(dir)).toEqual({ ok: true, tarballs: [] })
     await writeFile(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', scripts: { postinstall: 'node setup.js' } }))
     expect(await warmable(dir)).toMatchObject({ ok: false, reason: 'root install scripts' })
     await writeFile(path.join(dir, 'package.json'), JSON.stringify({ name: 'x' }))
     await writeFile(path.join(dir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/v': { resolved: 'vendor/v', link: true } } }))
     expect(await warmable(dir)).toMatchObject({ ok: false, reason: 'local packages' })
+  })
+
+  it('installs ahead from a packed package file inside the project and fingerprints it', async () => {
+    const project = await tmp('ac-warm-tarball'), warm = await tmp('ac-warm-tarball-dir')
+    await mkdir(path.join(project, 'vendor', 'folder'), { recursive: true })
+    await writeFile(path.join(project, 'vendor', 'p-1.0.0.tgz'), 'packed bytes')
+    await writeFile(path.join(project, 'package.json'), JSON.stringify({ name: 'x', dependencies: { p: 'file:vendor/p-1.0.0.tgz' } }))
+    const lock = (resolved: string) => JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/p': { version: '1.0.0', resolved } } })
+    await writeFile(path.join(project, 'package-lock.json'), lock('file:vendor/p-1.0.0.tgz'))
+    const able = await warmable(project)
+    expect(able).toEqual({ ok: true, tarballs: ['vendor/p-1.0.0.tgz'] })
+    const plan = await stageManifests(project, warm, ['vendor/p-1.0.0.tgz'])
+    expect(await readFile(path.join(warm, 'vendor', 'p-1.0.0.tgz'), 'utf8')).toBe('packed bytes')
+    expect(sameManifests(plan.manifests, await manifestDigests(project, ['vendor/p-1.0.0.tgz']))).toBe(true)
+    // A version that repacks the file installs on its own.
+    await writeFile(path.join(project, 'vendor', 'p-1.0.0.tgz'), 'changed bytes')
+    expect(sameManifests(plan.manifests, await manifestDigests(project, ['vendor/p-1.0.0.tgz']))).toBe(false)
+    // Folders, missing files and paths outside the project still install normally.
+    for (const resolved of ['file:vendor/folder', 'file:vendor/missing.tgz', 'file:../outside.tgz', `file:${path.join(project, 'vendor', 'p-1.0.0.tgz')}`]) {
+      await writeFile(path.join(project, 'package-lock.json'), lock(resolved))
+      expect(await warmable(project)).toMatchObject({ ok: false, reason: 'local packages' })
+    }
   })
 
   it('reuses only an identical manifest, and gives each version its own files', async () => {

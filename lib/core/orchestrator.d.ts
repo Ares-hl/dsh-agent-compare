@@ -32,6 +32,8 @@ export interface AgentRunResult {
     readonly actualRoute?: AgentRoute;
     /** Every step it took, when the host can read them. */
     readonly trace?: Trace;
+    /** What the model service reported when the turn ended in an error. */
+    readonly failure?: string;
 }
 /** The one seam to the agent host. DSH implements it with its own sessions; tests script it. */
 export interface AgentRunner {
@@ -275,6 +277,11 @@ export declare class Comparer {
     /** Explicit, inspectable copy release; source records and undo refs remain. */
     copyCleanupPlan(runId: string, signal?: AbortSignal): Promise<CopyCleanupPlan>;
     releaseCopies(runId: string, token: string): Promise<RunRecord>;
+    /**
+     * Delete the copies of a run whose source repository is gone. Each copy is
+     * attested again right before deletion; one that fails is kept and listed.
+     */
+    private releaseOrphanedCopies;
     private cleanupRun;
     /** Stop this run's previews and delete its owned copies; keep the record. */
     private releaseResources;
