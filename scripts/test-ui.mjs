@@ -159,7 +159,20 @@ try {
   await budgetSlider.press('Home')
   for (let step = 0; step < 3; step++) await budgetSlider.press('ArrowRight')
   await page.screenshot({ path: path.join(output, 'composer-desktop.png') })
+  // Responsive layout must keep the active highlight under its own button during normal motion.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.setViewportSize({ width: 390, height: 844 })
+  const resizedLenses = await page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    return [...document.querySelectorAll('.ac-composer-settings .ac-seg.ac-lensed')].map(segment => {
+      const button = segment.querySelector(':scope > button.on')
+      const lens = getComputedStyle(segment, '::before')
+      const transform = new DOMMatrixReadOnly(lens.transform === 'none' ? undefined : lens.transform)
+      return Math.max(Math.abs(transform.m41 - button.offsetLeft), Math.abs(parseFloat(lens.width) - button.offsetWidth))
+    })
+  })
+  check(resizedLenses.length >= 3 && resizedLenses.every(offset => offset <= 2), `composer highlights follow the resized controls within two frames: ${resizedLenses}`)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const moreSettings = page.locator('.ac-more-settings')
   await moreSettings.waitFor()
   check(await moreSettings.getAttribute('aria-expanded') === 'false' && !await page.getByLabel('内置示例范围').isVisible(), 'secondary controls start folded on phones')

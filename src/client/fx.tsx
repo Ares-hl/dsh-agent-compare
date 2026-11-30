@@ -134,26 +134,31 @@ export function attachFx(root: HTMLElement): () => void {
   document.addEventListener('visibilitychange', visibility)
   let frame = 0
   let pointer: PointerEvent | undefined
+  const selections = new WeakMap<HTMLElement, HTMLElement>()
   const placeLenses = (): void => {
     for (const seg of root.querySelectorAll<HTMLElement>('.ac-seg')) {
       if (!owns(root, seg)) continue
       const on = seg.querySelector<HTMLElement>(':scope > button.on')
       if (!on || on.offsetParent !== seg) {
-        if (seg.dataset.lens !== undefined) { delete seg.dataset.lens; seg.classList.remove('ac-lensed') }
+        if (seg.dataset.lens !== undefined) {
+          selections.delete(seg)
+          delete seg.dataset.lens
+          seg.classList.remove('ac-lensed', 'ac-lens-snap')
+        }
         continue
       }
+      const previous = selections.get(seg)
+      selections.set(seg, on)
       const box = `${on.offsetLeft},${on.offsetTop},${on.offsetWidth},${on.offsetHeight}`
       if (seg.dataset.lens === box) continue
-      // The first placement appears in place; later ones slide.
-      const first = seg.dataset.lens === undefined
+      // Animate a new selection. Layout changes must keep the lens on the same button.
+      seg.classList.toggle('ac-lens-snap', previous === undefined || previous === on)
       seg.dataset.lens = box
-      if (first) seg.classList.add('ac-lens-snap')
       seg.style.setProperty('--ac-lens-x', `${on.offsetLeft}px`)
       seg.style.setProperty('--ac-lens-y', `${on.offsetTop}px`)
       seg.style.setProperty('--ac-lens-w', `${on.offsetWidth}px`)
       seg.style.setProperty('--ac-lens-h', `${on.offsetHeight}px`)
       seg.classList.add('ac-lensed')
-      if (first) requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.remove('ac-lens-snap')))
     }
   }
   const light = (event: PointerEvent): void => {
@@ -173,7 +178,7 @@ export function attachFx(root: HTMLElement): () => void {
   const move = (event: PointerEvent): void => { if (event.pointerType === 'mouse' && !reduced()) { pointer = event; schedule() } }
   const mutations = new MutationObserver(schedule)
   mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'hidden', 'open'] })
-  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : undefined
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(placeLenses) : undefined
   sizes?.observe(root)
   root.addEventListener('pointermove', move, { passive: true })
   void document.fonts?.ready.then(schedule, () => {})
