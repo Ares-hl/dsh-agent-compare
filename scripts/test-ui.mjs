@@ -101,6 +101,8 @@ try {
   await beforeReload.waitFor()
   await page.evaluate(() => window.__reloadComparison(5_150))
   await page.locator('[data-ac-history]:visible').first().waitFor()
+  // The reactivated composer reads its preferences before leaving this document.
+  await page.waitForFunction(() => document.querySelector('.ac-mode-btn')?.disabled === false)
   check(await beforeReload.count() === 0, 'a later reactivation after disabling the plugin must not open a stale view')
   await page.setViewportSize({ width: 390, height: 844 })
   await open('reverted-history')
