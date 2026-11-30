@@ -18,7 +18,8 @@ try {
   const launched = await launchUiBrowser()
   const { engine, channel } = launched
   browser = launched.browser
-  page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', locale: 'zh-CN' })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', locale: 'zh-CN' })
+  page = await context.newPage()
   await page.context().tracing.start({ screenshots: true, snapshots: true })
   page.on('pageerror', error => errors.push(error.message))
   const open = async (state, extra = '') => {
@@ -104,8 +105,13 @@ try {
   // The reactivated composer reads its preferences before leaving this document.
   await page.waitForFunction(() => document.querySelector('.ac-mode-btn')?.disabled === false)
   check(await beforeReload.count() === 0, 'a later reactivation after disabling the plugin must not open a stale view')
+  // Open the restored-history fixture independently of the page that reactivated the plugin.
+  const reloadPage = page
+  page = await context.newPage()
+  page.on('pageerror', error => errors.push(error.message))
   await page.setViewportSize({ width: 390, height: 844 })
   await open('reverted-history')
+  await reloadPage.close()
   const restoredImage = page.getByRole('img', { name: '候选 A 桌面验收截图', exact: true })
   await expectImage(restoredImage, 1280)
   check(await restoredImage.evaluate(img => img.getBoundingClientRect().top + 120 < innerHeight), 'restored application pixels must be visible on the first narrow-screen view before secondary records')
