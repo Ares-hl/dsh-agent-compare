@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { which } from '../core/proc.ts'
 import type { PrepareProjectProcess, ProjectProcessRequest } from '../core/project-process.ts'
 import type { WindowsProcessCompatMode } from '../core/windows-compat.ts'
+import type { ManagedNodeRuntime } from './managed-node.ts'
 
 /** Matches the current host's public process-confinement seam. */
 export interface ProjectSandbox {
@@ -21,13 +22,13 @@ export interface ManagedPnpm {
   readonly env?: Readonly<Record<string, string>>
 }
 
-interface CommandResolution { readonly path?: string; readonly pnpm?: ManagedPnpm }
+interface CommandResolution { readonly path?: string; readonly pnpm?: ManagedPnpm; readonly node?: string; readonly corepack?: string }
 
 /** Resolve shell shims before confinement, but interpret them only inside it. */
 export function projectCommandArgv(argv: readonly string[], cwd: string, platform = process.platform, resolution?: CommandResolution): string[] {
   const [command, ...args] = argv
   if (!command || argv.some(a => typeof a !== 'string' || a.includes('\0'))) throw new Error('项目命令参数无效')
-  const file = command === 'node' ? process.execPath
+  const file = command === 'node' ? (resolution?.node ?? process.execPath)
     : path.isAbsolute(command) ? command
     : /[\\/]/.test(command) ? path.resolve(cwd, command)
     : which(command, resolution?.path)
@@ -36,6 +37,9 @@ export function projectCommandArgv(argv: readonly string[], cwd: string, platfor
     if (!path.isAbsolute(managed.command) || !Array.isArray(managed.args) || managed.args.some(value => typeof value !== 'string' || value.includes('\0'))) throw new Error('宿主内置 pnpm 的入口格式不受支持')
     return projectCommandArgv([managed.command, ...managed.args, ...args], cwd, platform)
   }
+  // The private runtime has no pnpm or Yarn of its own; Corepack provides the
+  // version the project declares.
+  if (!file && (command === 'pnpm' || command === 'yarn') && resolution?.corepack && resolution.node) return [resolution.node, path.join(resolution.corepack, `${command}.js`), ...args]
   if (!file) throw new Error(`没有找到项目命令 ${command}`)
   if (platform === 'win32' && /\.(cmd|bat)$/i.test(file)) {
     const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
@@ -58,14 +62,21 @@ export function createProjectProcess(
   windowsProcessModule?: string,
   bundledPnpm: () => ManagedPnpm | undefined = () => undefined,
   windowsProcessCompat: WindowsProcessCompatMode = 'auto',
+  managedNode: () => Promise<ManagedNodeRuntime | undefined> = async () => undefined,
 ): PrepareProjectProcess {
   return async (request: ProjectProcessRequest) => {
     request.signal?.throwIfAborted()
     const provider = sandbox()
     if (typeof provider?.confine !== 'function') throw new Error('宿主没有可用的进程沙箱，请更新并启用进程沙箱；不会尝试无约束执行')
     const root = await realpath(request.cwd)
+    const env = { ...await baseEnvironment() }
+    const pathKey = Object.keys(env).find(key => key.toUpperCase() === 'PATH')
+    const inheritedPath = pathKey ? env[pathKey] : undefined
     const bundled = bundledPnpm()
-    let argv = projectCommandArgv(request.argv, root, process.platform, { pnpm: bundled })
+    const runtime = await managedNode()
+    const commandPath = [inheritedPath, runtime?.bin].filter((value): value is string => !!value).join(path.delimiter)
+    const childPath = [runtime?.bin, inheritedPath].filter((value): value is string => !!value).join(path.delimiter)
+    let argv = projectCommandArgv(request.argv, root, process.platform, { pnpm: bundled, ...(commandPath ? { path: commandPath } : {}), ...(runtime ? { node: runtime.node, corepack: runtime.corepack } : {}) })
     const pnpm = /^(pnpm|pnpm\.cmd|pnpm\.exe)$/i.test(path.basename(request.argv[0] ?? ''))
     if (pnpm && process.platform !== 'win32') {
       const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
@@ -73,7 +84,10 @@ export function createProjectProcess(
     }
     const confined = await provider.confine(argv, { mode: 'workspace-write', workspaceRoot: root }, request.signal)
     if (confined.enforcement !== 'full' && confined.enforcement !== 'partial') throw new Error('宿主没有报告有效的文件写入约束，本轮项目命令已停止')
-    const env = { ...await baseEnvironment() }
+    if (runtime) {
+      if (pathKey) delete env[pathKey]
+      env.PATH = childPath
+    }
     const mode = request.windowsProcessCompat ?? windowsProcessCompat
     if (mode !== 'auto' && mode !== 'off') throw new Error('Windows 进程兼容设置无效')
     // These activation switches belong to this invocation, not the ambient host.
@@ -87,6 +101,8 @@ export function createProjectProcess(
       YARN_GLOBAL_FOLDER: path.join(cache, 'yarn-global'),
       YARN_INSTALL_STATE_PATH: path.join(cache, 'yarn-install-state.gz'),
       YARN_PNP_UNPLUGGED_FOLDER: path.join(cache, 'yarn-unplugged'),
+      // No one can answer Corepack's download question inside a comparison.
+      ...(runtime ? { COREPACK_ENABLE_DOWNLOAD_PROMPT: '0' } : {}),
     }
     for (const key of Object.keys(explicit)) if (['AGENT_COMPARE_WINDOWS_PIPE_COMPAT', 'AGENT_COMPARE_WIN32_PROCESS_MODULE'].includes(key.toUpperCase())) delete explicit[key]
     // npm rejects unknown environment configuration. Only pnpm receives its

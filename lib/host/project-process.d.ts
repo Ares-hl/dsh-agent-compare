@@ -1,5 +1,6 @@
 import type { PrepareProjectProcess } from '../core/project-process.ts';
 import type { WindowsProcessCompatMode } from '../core/windows-compat.ts';
+import type { ManagedNodeRuntime } from './managed-node.ts';
 /** Matches the current host's public process-confinement seam. */
 export interface ProjectSandbox {
     confine(argv: readonly string[], policy: {
@@ -19,6 +20,8 @@ export interface ManagedPnpm {
 interface CommandResolution {
     readonly path?: string;
     readonly pnpm?: ManagedPnpm;
+    readonly node?: string;
+    readonly corepack?: string;
 }
 /** Resolve shell shims before confinement, but interpret them only inside it. */
 export declare function projectCommandArgv(argv: readonly string[], cwd: string, platform?: NodeJS.Platform, resolution?: CommandResolution): string[];
@@ -26,5 +29,5 @@ export declare function projectCommandArgv(argv: readonly string[], cwd: string,
  * The canonical scrub is supplied by the host; no credential-bearing ambient
  * environment is copied back over it. Each copy owns its package caches.
  */
-export declare function createProjectProcess(sandbox: () => ProjectSandbox | undefined, baseEnvironment?: () => Promise<NodeJS.ProcessEnv>, windowsProcessModule?: string, bundledPnpm?: () => ManagedPnpm | undefined, windowsProcessCompat?: WindowsProcessCompatMode): PrepareProjectProcess;
+export declare function createProjectProcess(sandbox: () => ProjectSandbox | undefined, baseEnvironment?: () => Promise<NodeJS.ProcessEnv>, windowsProcessModule?: string, bundledPnpm?: () => ManagedPnpm | undefined, windowsProcessCompat?: WindowsProcessCompatMode, managedNode?: () => Promise<ManagedNodeRuntime | undefined>): PrepareProjectProcess;
 export {};

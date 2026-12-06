@@ -17,6 +17,8 @@ export interface ProjectSetup {
   script?: 'dev' | 'start'
   packageNote?: string
   canEnableGit?: boolean
+  runtimeMissing?: boolean
+  runtimeVersion?: string
   reason?: string
   warning?: string
 }
