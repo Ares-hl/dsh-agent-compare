@@ -49,8 +49,8 @@ export function RunRing(): React.ReactElement {
           return rect.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -100 }], { duration: 3000, iterations: Infinity, delay: -(lead[rect.classList[0]!] ?? 0) * 1000 })
         })
         el.dataset.scripted = 'true'
-      }, 120)
-    }, 400)
+      }, 150)
+    }, 900)
     return () => { clearInterval(watch); if (sample) clearTimeout(sample); for (const animation of running) animation.cancel() }
   }, [])
   return <svg ref={svg} className="ac-run-ring" aria-hidden="true">
