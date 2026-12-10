@@ -35,8 +35,8 @@ import { buildConversationContext, ChangedContextSelectionError, CONTEXT_CHARS, 
 import { StepMemory, withComparisonNotes, type StepDecision, type StepPayload } from './step-memory.ts'
 import { historyPage, HistoryQueryError } from './history.ts'
 import { observedRoute, selectedRoute } from './routes.ts'
-import { createProjectProcess, projectCommandArgv, type ManagedPnpm, type ProjectSandbox } from './project-process.ts'
-import { currentNodeAsset, installNodeRuntime, managedNodeForCommands, nodeInstallProgress, runtimeAdvice } from './managed-node.ts'
+import { createProjectProcess, projectRuntime, type ManagedPnpm, type ProjectSandbox } from './project-process.ts'
+import { currentNodeAsset, installNodeRuntime, MANAGED_NODE_VERSION, managedNodeDirectory, managedNodeForCommands, nodeInstallProgress, runtimeAdvice, type RuntimeInstallPlan } from './managed-node.ts'
 import { conversationResolver, SessionAccessError, type SessionController } from './session.ts'
 import { readComparisonStatus } from './status.ts'
 import { withCurrentComparisonState, type ComparisonAssembly } from './current-state.ts'
@@ -668,12 +668,9 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     if (process.platform === 'win32' && info.packageManager === 'pnpm' && Number(info.packageManagerVersion?.split('.')[0]) >= 12) {
       return { ...base, supported: false, reason: '项目声明的 pnpm 12+ 在 Windows 上需要写入系统存储锁目录，当前宿主沙箱尚不支持；不会自动换版本或放宽权限。可试跑内置示例，需求草稿会保留。' }
     }
-    const runtime = await managedNodeForCommands(store.home)
-    const commandPath = [process.env.PATH ?? process.env.Path ?? '', runtime?.bin].filter(Boolean).join(path.delimiter)
-    let commandFound = true
-    try { projectCommandArgv([info.packageManager, '--version'], dir, process.platform, { pnpm: bundledPnpm(), ...(commandPath ? { path: commandPath } : {}), ...(runtime ? { node: runtime.node, corepack: runtime.corepack } : {}) }) }
-    catch { commandFound = false }
-    return { ...base, ...runtimeAdvice({ packageManager: info.packageManager, commandFound, runtime, installable: currentNodeAsset() !== undefined }) }
+    const { found, runtime } = await projectRuntime(info.packageManager, dir, { pnpm: bundledPnpm(), managedNode: () => managedNodeForCommands(store.home), systemPath: process.env.PATH ?? process.env.Path })
+    const install = currentNodeAsset() ? { version: MANAGED_NODE_VERSION, path: managedNodeDirectory(store.home) } : undefined
+    return { ...base, ...runtimeAdvice({ packageManager: info.packageManager, commandFound: found, ...(runtime ? { runtime } : {}), ...(install ? { install } : {}) }) }
   }
   const label = (v: unknown): CandidateLabel | undefined => ((CANDIDATE_LABELS as readonly unknown[]).includes(v) ? v as CandidateLabel : undefined)
   const resolveConversation = conversationResolver({ attached: () => agents?.list() ?? [], controller: () => ctx.get('sessionController') as SessionController<AgentLike> | undefined, guard })
@@ -963,8 +960,8 @@ interface ProjectDescription {
   readonly packageNote?: string
   /** A folder outside Git that may become a repository, so both versions start from its files. */
   readonly canEnableGit?: boolean
-  /** The package manager is missing and the private Node.js install would provide it. */
-  readonly runtimeMissing?: true
+  /** The package manager is missing and the private Node.js install would provide it: what would be installed, and where. */
+  readonly runtimeInstall?: RuntimeInstallPlan
   /** The private Node.js runtime that project commands use. */
   readonly runtimeVersion?: string
 }

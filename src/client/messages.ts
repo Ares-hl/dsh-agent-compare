@@ -913,6 +913,7 @@ export const messages: Readonly<Record<string, string>> = {
   "运行环境": "Runtime",
   "还差一步：这个项目需要 Node.js 运行环境。点按钮一键安装（约 40–60 MB），装好后 npm、pnpm 和 Yarn 项目都能运行；只保存在插件自己的文件夹，不改系统设置。": "One more step: this project needs Node.js. Install it with one click (about 40–60 MB) so npm, pnpm and Yarn projects can run. It stays in the plugin's own folder and does not change system settings.",
   "一键安装运行环境": "Install runtime",
+  "将安装 Node.js {0} 到：": "Installs Node.js {0} into: ",
   "重试安装": "Retry install",
   "正在准备…": "Preparing…",
   "正在下载 {0} / {1} MB…": "Downloading {0} / {1} MB…",

@@ -3,7 +3,8 @@ import { realpath } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { which } from '../core/proc.ts'
-import type { PrepareProjectProcess, ProjectProcessRequest } from '../core/project-process.ts'
+import { COMMAND_MISSING, type PrepareProjectProcess, type ProjectProcessRequest } from '../core/project-process.ts'
+import { inspectProject } from '../core/project.ts'
 import type { WindowsProcessCompatMode } from '../core/windows-compat.ts'
 import type { ManagedNodeRuntime } from './managed-node.ts'
 
@@ -40,7 +41,7 @@ export function projectCommandArgv(argv: readonly string[], cwd: string, platfor
   // The private runtime has no pnpm or Yarn of its own; Corepack provides the
   // version the project declares.
   if (!file && (command === 'pnpm' || command === 'yarn') && resolution?.corepack && resolution.node) return [resolution.node, path.join(resolution.corepack, `${command}.js`), ...args]
-  if (!file) throw new Error(`没有找到项目命令 ${command}`)
+  if (!file) throw new Error(`${COMMAND_MISSING} ${command}`)
   if (platform === 'win32' && /\.(cmd|bat)$/i.test(file)) {
     const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
     return [process.execPath, fileURLToPath(new URL(`../core/project-command-worker.${extension}`, import.meta.url)), file, ...args]
@@ -52,6 +53,33 @@ export function projectCommandArgv(argv: readonly string[], cwd: string, platfor
  * The canonical scrub is supplied by the host; no credential-bearing ambient
  * environment is copied back over it. Each copy owns its package caches.
  */
+function runtimeResolution(runtime: ManagedNodeRuntime, systemPath: string | undefined): CommandResolution {
+  // The system still comes first when looking a command up; only what it lacks comes from the private runtime.
+  return { path: [systemPath, runtime.bin].filter((value): value is string => !!value).join(path.delimiter), node: runtime.node, corepack: runtime.corepack }
+}
+
+/**
+ * The one rule for the private Node.js runtime: a project whose package
+ * manager is found without it never sees it, and runs exactly as before it
+ * was installed. Only a project whose package manager is missing uses it.
+ */
+export async function projectRuntime(packageManager: string, cwd: string, options: { pnpm?: ManagedPnpm; managedNode: () => Promise<ManagedNodeRuntime | undefined>; systemPath?: string; platform?: NodeJS.Platform }): Promise<{ found: boolean; runtime?: ManagedNodeRuntime }> {
+  const platform = options.platform ?? process.platform
+  try { projectCommandArgv([packageManager, '--version'], cwd, platform, { pnpm: options.pnpm }); return { found: true } } catch { /* missing on the system */ }
+  const runtime = await options.managedNode()
+  if (!runtime) return { found: false }
+  try { projectCommandArgv([packageManager, '--version'], cwd, platform, { pnpm: options.pnpm, ...runtimeResolution(runtime, options.systemPath) }); return { found: true, runtime } }
+  catch { return { found: false, runtime } }
+}
+
+/** The package manager a project command belongs to: the command itself, or the project's own for `node` and other commands. */
+async function packageManagerFor(argv: readonly string[], cwd: string): Promise<string> {
+  const command = path.basename(argv[0] ?? '').replace(/\.(cmd|exe)$/i, '').toLowerCase()
+  if (command === 'npm' || command === 'npx') return 'npm'
+  if (command === 'pnpm' || command === 'yarn') return command
+  return (await inspectProject(cwd)).packageManager
+}
+
 export function createProjectProcess(
   sandbox: () => ProjectSandbox | undefined,
   baseEnvironment: () => Promise<NodeJS.ProcessEnv> = async () => {
@@ -73,10 +101,8 @@ export function createProjectProcess(
     const pathKey = Object.keys(env).find(key => key.toUpperCase() === 'PATH')
     const inheritedPath = pathKey ? env[pathKey] : undefined
     const bundled = bundledPnpm()
-    const runtime = await managedNode()
-    const commandPath = [inheritedPath, runtime?.bin].filter((value): value is string => !!value).join(path.delimiter)
-    const childPath = [runtime?.bin, inheritedPath].filter((value): value is string => !!value).join(path.delimiter)
-    let argv = projectCommandArgv(request.argv, root, process.platform, { pnpm: bundled, ...(commandPath ? { path: commandPath } : {}), ...(runtime ? { node: runtime.node, corepack: runtime.corepack } : {}) })
+    const { runtime } = await projectRuntime(await packageManagerFor(request.argv, root), root, { pnpm: bundled, managedNode, systemPath: inheritedPath })
+    let argv = projectCommandArgv(request.argv, root, process.platform, { pnpm: bundled, ...(runtime ? runtimeResolution(runtime, inheritedPath) : {}) })
     const pnpm = /^(pnpm|pnpm\.cmd|pnpm\.exe)$/i.test(path.basename(request.argv[0] ?? ''))
     if (pnpm && process.platform !== 'win32') {
       const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
@@ -86,7 +112,7 @@ export function createProjectProcess(
     if (confined.enforcement !== 'full' && confined.enforcement !== 'partial') throw new Error('宿主没有报告有效的文件写入约束，本轮项目命令已停止')
     if (runtime) {
       if (pathKey) delete env[pathKey]
-      env.PATH = childPath
+      env.PATH = [runtime.bin, inheritedPath].filter((value): value is string => !!value).join(path.delimiter)
     }
     const mode = request.windowsProcessCompat ?? windowsProcessCompat
     if (mode !== 'auto' && mode !== 'off') throw new Error('Windows 进程兼容设置无效')

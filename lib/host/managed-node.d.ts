@@ -23,8 +23,21 @@ export interface DownloadProgress {
 export declare function nodeAsset(platform?: NodeJS.Platform, arch?: NodeJS.Architecture, musl?: boolean): NodeAsset | undefined;
 export declare function supportedNodeVersion(version: string): boolean;
 export declare function currentNodeAsset(): NodeAsset | undefined;
+/** Where the private runtime of the pinned version lives, so the user can see it before installing. */
+export declare function managedNodeDirectory(home: string): string;
+/** Seams for tests; real installs use the defaults. */
+export interface NodeInstallDeps {
+    readonly asset?: NodeAsset;
+    readonly download?: (asset: NodeAsset, options: {
+        signal?: AbortSignal;
+        onProgress: (progress: DownloadProgress) => void;
+    }) => Promise<Uint8Array>;
+    readonly extract?: (archive: string, into: string, asset: NodeAsset, signal?: AbortSignal) => Promise<void>;
+    /** The version a node binary reports, or undefined when it does not answer. */
+    readonly nodeVersion?: (node: string, signal?: AbortSignal) => Promise<string | undefined>;
+}
 /** The private runtime, when it is installed and answers with the pinned version. */
-export declare function managedNodeForCommands(home: string): Promise<ManagedNodeRuntime | undefined>;
+export declare function managedNodeForCommands(home: string, deps?: NodeInstallDeps): Promise<ManagedNodeRuntime | undefined>;
 /** Download the archive from the first source that answers, accepting only the official SHA-256. */
 export declare function downloadVerified(asset: NodeAsset, options?: {
     sources?: readonly string[];
@@ -34,7 +47,12 @@ export declare function downloadVerified(asset: NodeAsset, options?: {
 }): Promise<Uint8Array>;
 /** Bytes received by the install in progress, for the settings button. */
 export declare function nodeInstallProgress(): DownloadProgress | undefined;
-export declare function installNodeRuntime(home: string, signal?: AbortSignal): Promise<ManagedNodeRuntime>;
+export declare function installNodeRuntime(home: string, signal?: AbortSignal, deps?: NodeInstallDeps): Promise<ManagedNodeRuntime>;
+/** What the button installs and where, shown before the user chooses it. */
+export interface RuntimeInstallPlan {
+    readonly version: string;
+    readonly path: string;
+}
 /**
  * What the settings strip says about the runtime a Node project needs. A
  * project whose package manager already runs gets nothing extra; one that
@@ -44,10 +62,10 @@ export declare function runtimeAdvice(input: {
     packageManager: string;
     commandFound: boolean;
     runtime?: ManagedNodeRuntime;
-    installable: boolean;
+    install?: RuntimeInstallPlan;
 }): {
     supported: boolean;
-    runtimeMissing?: true;
+    runtimeInstall?: RuntimeInstallPlan;
     runtimeVersion?: string;
     reason?: string;
 };

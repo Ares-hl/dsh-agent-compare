@@ -1,11 +1,13 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { inspectProject, installArgv, isBound, managerVersionIssue } from '../src/core/project.ts'
 import { createHash } from 'node:crypto'
-import { MANAGED_NODE_VERSION, downloadVerified, nodeAsset, runtimeAdvice, supportedNodeVersion } from '../src/host/managed-node.ts'
-import { createProjectProcess, projectCommandArgv } from '../src/host/project-process.ts'
+import { tryFileLease } from '../src/core/file-lock.ts'
+import { MANAGED_NODE_VERSION, downloadVerified, installNodeRuntime, managedNodeDirectory, nodeAsset, nodeInstallProgress, runtimeAdvice, supportedNodeVersion, type NodeAsset, type NodeInstallDeps } from '../src/host/managed-node.ts'
+import { createProjectProcess, projectCommandArgv, projectRuntime } from '../src/host/project-process.ts'
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'ac-manager-'))
 let serial = 0
@@ -33,11 +35,13 @@ describe('private Node.js runtime', () => {
   })
 
   it('offers the install only when the package manager is missing and the install would help', () => {
-    expect(runtimeAdvice({ packageManager: 'npm', commandFound: true, installable: true })).toEqual({ supported: true })
-    expect(runtimeAdvice({ packageManager: 'npm', commandFound: true, runtime, installable: true })).toEqual({ supported: true, runtimeVersion: '24.23.0' })
-    expect(runtimeAdvice({ packageManager: 'yarn', commandFound: false, installable: true })).toMatchObject({ supported: false, runtimeMissing: true })
-    expect(runtimeAdvice({ packageManager: 'yarn', commandFound: false, installable: false })).not.toHaveProperty('runtimeMissing')
-    expect(runtimeAdvice({ packageManager: 'yarn', commandFound: false, runtime, installable: true })).not.toHaveProperty('runtimeMissing')
+    const install = { version: MANAGED_NODE_VERSION, path: managedNodeDirectory(root) }
+    expect(install.path).toBe(path.join(path.resolve(root), 'node', '24.23.0'))
+    expect(runtimeAdvice({ packageManager: 'npm', commandFound: true, install })).toEqual({ supported: true })
+    expect(runtimeAdvice({ packageManager: 'npm', commandFound: true, runtime, install })).toEqual({ supported: true, runtimeVersion: '24.23.0' })
+    expect(runtimeAdvice({ packageManager: 'yarn', commandFound: false, install })).toMatchObject({ supported: false, runtimeInstall: install })
+    expect(runtimeAdvice({ packageManager: 'yarn', commandFound: false })).not.toHaveProperty('runtimeInstall')
+    expect(runtimeAdvice({ packageManager: 'yarn', commandFound: false, runtime, install })).not.toHaveProperty('runtimeInstall')
   })
 
   it('falls back to the next source and accepts only the official checksum', async () => {
@@ -66,17 +70,115 @@ describe('private Node.js runtime', () => {
     expect(() => projectCommandArgv(['yarn', 'install'], root, 'linux', { path: resolution.path })).toThrow(/没有找到项目命令 yarn/)
   })
 
-  it('routes only project child commands through the private runtime', async () => {
-    let confined: readonly string[] = []
-    const prepare = createProjectProcess(
-      () => ({ confine: async argv => { confined = [...argv]; return { argv: [...argv], enforcement: 'partial' } } }),
-      async () => ({ PATH: 'host-path' }), undefined, () => undefined, 'auto', async () => runtime,
-    )
-    const result = await prepare({ argv: ['node', '--version'], cwd: root })
-    expect(confined[0]).toBe(runtime.node)
+  /** Runs `body` with only `dir` on the system PATH. */
+  async function withSystemPath<T>(dir: string, body: () => Promise<T>): Promise<T> {
+    const saved = process.env.PATH
+    process.env.PATH = dir
+    try { return await body() } finally { process.env.PATH = saved }
+  }
+  async function nodeProject(): Promise<{ project: string; systemBin: string; emptyBin: string }> {
+    const base = path.join(root, `runtime-${++serial}`)
+    const project = path.join(base, 'project'), systemBin = path.join(base, 'system-bin'), emptyBin = path.join(base, 'empty-bin')
+    for (const dir of [project, systemBin, emptyBin]) await mkdir(dir, { recursive: true })
+    await writeFile(path.join(project, 'package.json'), '{"name":"demo","private":true}')
+    // Lookup only checks that the file exists; a project command never runs here.
+    for (const name of ['npm', 'npm.cmd', 'npm.exe']) await writeFile(path.join(systemBin, name), '')
+    return { project, systemBin, emptyBin }
+  }
+  const prepareWith = (managedNode: () => Promise<typeof runtime | undefined>, confined: string[][]) => createProjectProcess(
+    () => ({ confine: async argv => { confined.push([...argv]); return { argv: [...argv], enforcement: 'partial' } } }),
+    async () => ({ PATH: 'host-path' }), undefined, () => undefined, 'auto', managedNode,
+  )
+
+  it('leaves a project whose package manager the system has exactly as it was, even with the private runtime installed', async () => {
+    const { project, systemBin } = await nodeProject()
+    let asked = 0
+    const confined: string[][] = []
+    const prepare = prepareWith(async () => { asked++; return runtime }, confined)
+    const result = await withSystemPath(systemBin, () => prepare({ argv: ['node', '--version'], cwd: project }))
+    expect(asked).toBe(0)
+    expect(confined[0]![0]).toBe(process.execPath)
+    expect(result.env.PATH).toBe('host-path')
+    expect(result.env).not.toHaveProperty('COREPACK_ENABLE_DOWNLOAD_PROMPT')
+    await expect(withSystemPath(systemBin, () => projectRuntime('npm', project, { managedNode: async () => { asked++; return runtime } }))).resolves.toEqual({ found: true })
+    expect(asked).toBe(0)
+  })
+
+  it('uses the private runtime only when the system lacks the package manager', async () => {
+    const { project, emptyBin } = await nodeProject()
+    const confined: string[][] = []
+    const prepare = prepareWith(async () => runtime, confined)
+    const result = await withSystemPath(emptyBin, () => prepare({ argv: ['node', '--version'], cwd: project }))
+    expect(confined[0]![0]).toBe(runtime.node)
     expect(result.argv[0]).toBe(runtime.node)
     expect(result.env.PATH).toBe([runtime.bin, 'host-path'].join(path.delimiter))
     expect(result.env.COREPACK_ENABLE_DOWNLOAD_PROMPT).toBe('0')
+    // Without the private runtime installed, the project command is still missing.
+    await expect(withSystemPath(emptyBin, () => prepareWith(async () => undefined, [])({ argv: ['npm', 'install'], cwd: project }))).rejects.toThrow(/没有找到项目命令 npm/)
+  })
+})
+
+describe('private Node.js install', () => {
+  const asset: NodeAsset = { filename: 'node-test.tar.gz', rootName: 'node-test', windows: false, sha256: '0'.repeat(64) }
+  /** Writes the files a real archive contains, the way the default extraction would. */
+  const fakeExtract: NonNullable<NodeInstallDeps['extract']> = async (_archive, into) => {
+    const runtimeRoot = path.join(into, asset.rootName)
+    await mkdir(path.join(runtimeRoot, 'bin'), { recursive: true })
+    await mkdir(path.join(runtimeRoot, 'lib', 'node_modules', 'corepack', 'dist'), { recursive: true })
+    await writeFile(path.join(runtimeRoot, 'bin', 'node'), '')
+    await writeFile(path.join(runtimeRoot, 'bin', 'npm'), '')
+  }
+  async function home(): Promise<string> { return mkdtemp(path.join(root, 'install-')) }
+  async function leftovers(dir: string): Promise<string[]> {
+    return (await readdir(managedNodeDirectory(dir))).filter(name => name.startsWith('.install-'))
+  }
+  async function lockIsFree(dir: string): Promise<boolean> {
+    const lease = await tryFileLease(path.join(managedNodeDirectory(dir), '.install.lock'))
+    lease?.release()
+    return lease !== undefined
+  }
+  function deps(overrides: Partial<NodeInstallDeps> = {}): NodeInstallDeps & { downloads: () => number } {
+    let downloads = 0
+    return {
+      asset,
+      download: async (_asset, options) => { downloads++; options.onProgress({ received: 7, total: 7 }); expect(nodeInstallProgress()).toEqual({ received: 7, total: 7 }); return new TextEncoder().encode('archive') },
+      extract: fakeExtract,
+      nodeVersion: async () => `v${MANAGED_NODE_VERSION}\n`,
+      ...overrides,
+      downloads: () => downloads,
+    }
+  }
+
+  it('removes the temporary folder, releases the lock and clears progress when extraction fails', async () => {
+    const dir = await home()
+    await expect(installNodeRuntime(dir, undefined, deps({ extract: async () => { throw new Error('Node.js 解压失败：broken archive') } }))).rejects.toThrow(/解压失败/)
+    expect(await leftovers(dir)).toEqual([])
+    expect(await lockIsFree(dir)).toBe(true)
+    expect(nodeInstallProgress()).toBeUndefined()
+    expect(path.join(managedNodeDirectory(dir), asset.rootName)).not.toSatisfy((file: string) => existsSync(file))
+  })
+
+  it('removes the temporary folder, releases the lock and clears progress when the version does not match', async () => {
+    const dir = await home()
+    await expect(installNodeRuntime(dir, undefined, deps({ nodeVersion: async () => 'v24.22.0\n' }))).rejects.toThrow(/版本与固定版本不一致/)
+    expect(await leftovers(dir)).toEqual([])
+    expect(await lockIsFree(dir)).toBe(true)
+    expect(nodeInstallProgress()).toBeUndefined()
+    expect(path.join(managedNodeDirectory(dir), asset.rootName)).not.toSatisfy((file: string) => existsSync(file))
+  })
+
+  it('installs once and does not download again when the runtime is already there', async () => {
+    const dir = await home()
+    const seams = deps()
+    const first = await installNodeRuntime(dir, undefined, seams)
+    expect(first).toMatchObject({ root: path.join(managedNodeDirectory(dir), asset.rootName), version: MANAGED_NODE_VERSION })
+    expect(first.node).toSatisfy((file: string) => existsSync(file))
+    expect(await leftovers(dir)).toEqual([])
+    expect(await lockIsFree(dir)).toBe(true)
+    expect(nodeInstallProgress()).toBeUndefined()
+    const again = await installNodeRuntime(dir, undefined, seams)
+    expect(again.root).toBe(first.root)
+    expect(seams.downloads()).toBe(1)
   })
 })
 

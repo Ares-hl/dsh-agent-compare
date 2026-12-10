@@ -72,18 +72,42 @@ export function currentNodeAsset(): NodeAsset | undefined {
 // two processes.
 const verified = new Map<string, ManagedNodeRuntime>()
 
+/** Where the private runtime of the pinned version lives, so the user can see it before installing. */
+export function managedNodeDirectory(home: string): string {
+  return path.join(path.resolve(home), 'node', MANAGED_NODE_VERSION)
+}
+
+/** Seams for tests; real installs use the defaults. */
+export interface NodeInstallDeps {
+  readonly asset?: NodeAsset
+  readonly download?: (asset: NodeAsset, options: { signal?: AbortSignal; onProgress: (progress: DownloadProgress) => void }) => Promise<Uint8Array>
+  readonly extract?: (archive: string, into: string, asset: NodeAsset, signal?: AbortSignal) => Promise<void>
+  /** The version a node binary reports, or undefined when it does not answer. */
+  readonly nodeVersion?: (node: string, signal?: AbortSignal) => Promise<string | undefined>
+}
+
+async function reportedNodeVersion(node: string, signal?: AbortSignal): Promise<string | undefined> {
+  try {
+    const check = await run([node, '--version'], { cwd: os.tmpdir(), signal, timeoutMs: 10_000, maxOutput: 2000 })
+    return check.code === 0 ? check.stdout : undefined
+  } catch { return undefined }
+}
+
+async function extractArchive(archive: string, into: string, asset: NodeAsset, signal?: AbortSignal): Promise<void> {
+  const extraction = await run(['tar', asset.windows ? '-xf' : '-xzf', archive, '-C', into], { cwd: into, signal, timeoutMs: 180_000, maxOutput: 4000 })
+  if (extraction.code !== 0) throw new Error(`Node.js 解压失败：${(extraction.stderr || extraction.stdout).slice(-1200)}`)
+}
+
 /** The private runtime, when it is installed and answers with the pinned version. */
-export async function managedNodeForCommands(home: string): Promise<ManagedNodeRuntime | undefined> {
-  const asset = currentNodeAsset()
+export async function managedNodeForCommands(home: string, deps: NodeInstallDeps = {}): Promise<ManagedNodeRuntime | undefined> {
+  const asset = deps.asset ?? currentNodeAsset()
   if (!asset) return undefined
-  const paths = runtimePaths(path.join(path.resolve(home), 'node', MANAGED_NODE_VERSION, asset.rootName), asset.windows)
+  const paths = runtimePaths(path.join(managedNodeDirectory(home), asset.rootName), asset.windows)
   const known = verified.get(paths.root)
   if (known) return known
   if (!existsSync(paths.node) || !existsSync(paths.npm) || !existsSync(paths.corepack)) return undefined
-  try {
-    const check = await run([paths.node, '--version'], { cwd: os.tmpdir(), timeoutMs: 10_000, maxOutput: 2000 })
-    if (check.code !== 0 || !supportedNodeVersion(check.stdout)) return undefined
-  } catch { return undefined }
+  const version = await (deps.nodeVersion ?? reportedNodeVersion)(paths.node)
+  if (version === undefined || !supportedNodeVersion(version)) return undefined
   verified.set(paths.root, paths)
   return paths
 }
@@ -125,42 +149,42 @@ let progress: DownloadProgress | undefined
 /** Bytes received by the install in progress, for the settings button. */
 export function nodeInstallProgress(): DownloadProgress | undefined { return progress }
 
-export async function installNodeRuntime(home: string, signal?: AbortSignal): Promise<ManagedNodeRuntime> {
-  const asset = currentNodeAsset()
+export async function installNodeRuntime(home: string, signal?: AbortSignal, deps: NodeInstallDeps = {}): Promise<ManagedNodeRuntime> {
+  const asset = deps.asset ?? currentNodeAsset()
   if (!asset) throw new Error(`当前系统 ${process.platform}/${process.arch} 暂无可用的 Node.js ${MANAGED_NODE_VERSION} 官方安装包`)
-  const installed = await managedNodeForCommands(home)
+  const installed = await managedNodeForCommands(home, deps)
   if (installed) return installed
-  const root = path.join(path.resolve(home), 'node', MANAGED_NODE_VERSION)
+  const root = managedNodeDirectory(home)
   await mkdir(root, { recursive: true })
   const lease = await tryFileLease(path.join(root, '.install.lock'))
   if (!lease) {
     for (let attempt = 0; attempt < 240; attempt++) {
       signal?.throwIfAborted()
       await new Promise(resolve => setTimeout(resolve, 500))
-      const available = await managedNodeForCommands(home)
+      const available = await managedNodeForCommands(home, deps)
       if (available) return available
     }
     throw new Error('另一个 Node.js 安装仍在进行；请稍后重新检查。')
   }
   const temporary = path.join(root, `.install-${process.pid}-${Date.now()}`)
   try {
-    const concurrent = await managedNodeForCommands(home)
+    const concurrent = await managedNodeForCommands(home, deps)
     if (concurrent) return concurrent
     progress = { received: 0 }
-    const bytes = await downloadVerified(asset, { signal, onProgress: value => { progress = value } })
+    const onProgress = (value: DownloadProgress): void => { progress = value }
+    const bytes = await (deps.download ?? ((target, options) => downloadVerified(target, options)))(asset, { signal, onProgress })
     await mkdir(temporary, { recursive: true })
     const archive = path.join(temporary, asset.filename)
     await writeFile(archive, bytes, { flag: 'wx' })
-    const extraction = await run(['tar', asset.windows ? '-xf' : '-xzf', archive, '-C', temporary], { cwd: temporary, signal, timeoutMs: 180_000, maxOutput: 4000 })
-    if (extraction.code !== 0) throw new Error(`Node.js 解压失败：${(extraction.stderr || extraction.stdout).slice(-1200)}`)
+    await (deps.extract ?? extractArchive)(archive, temporary, asset, signal)
     const staged = runtimePaths(path.join(temporary, asset.rootName), asset.windows)
     if (!existsSync(staged.node) || !existsSync(staged.npm) || !existsSync(staged.corepack)) throw new Error('Node.js 安装包缺少 node、npm 或 corepack')
-    const check = await run([staged.node, '--version'], { cwd: temporary, signal, timeoutMs: 10_000, maxOutput: 2000 })
-    if (check.code !== 0 || !supportedNodeVersion(check.stdout)) throw new Error('下载的 Node.js 版本与固定版本不一致')
+    const version = await (deps.nodeVersion ?? reportedNodeVersion)(staged.node, signal)
+    if (version === undefined || !supportedNodeVersion(version)) throw new Error('下载的 Node.js 版本与固定版本不一致')
     const finalRoot = path.join(root, asset.rootName)
     await rm(finalRoot, { recursive: true, force: true })
     await rename(staged.root, finalRoot)
-    const runtime = await managedNodeForCommands(home)
+    const runtime = await managedNodeForCommands(home, deps)
     if (!runtime) throw new Error('Node.js 已解压，但安装后检查没有通过')
     return runtime
   } finally {
@@ -170,14 +194,17 @@ export async function installNodeRuntime(home: string, signal?: AbortSignal): Pr
   }
 }
 
+/** What the button installs and where, shown before the user chooses it. */
+export interface RuntimeInstallPlan { readonly version: string; readonly path: string }
+
 /**
  * What the settings strip says about the runtime a Node project needs. A
  * project whose package manager already runs gets nothing extra; one that
  * lacks it is offered the private install only when that install would help.
  */
-export function runtimeAdvice(input: { packageManager: string; commandFound: boolean; runtime?: ManagedNodeRuntime; installable: boolean }): { supported: boolean; runtimeMissing?: true; runtimeVersion?: string; reason?: string } {
+export function runtimeAdvice(input: { packageManager: string; commandFound: boolean; runtime?: ManagedNodeRuntime; install?: RuntimeInstallPlan }): { supported: boolean; runtimeInstall?: RuntimeInstallPlan; runtimeVersion?: string; reason?: string } {
   const version = input.runtime ? { runtimeVersion: input.runtime.version } : {}
   if (input.commandFound) return { supported: true, ...version }
-  if (!input.runtime && input.installable) return { supported: false, runtimeMissing: true, reason: `还差一步：这个项目需要 Node.js 和 ${input.packageManager}。点下方按钮即可一键安装。` }
+  if (!input.runtime && input.install) return { supported: false, runtimeInstall: input.install, reason: `还差一步：这个项目需要 Node.js 和 ${input.packageManager}。点下方按钮即可一键安装。` }
   return { supported: false, ...version, reason: input.runtime ? `插件自带的 Node.js 已安装，但仍找不到项目需要的 ${input.packageManager}；需求草稿会保留。` : `未找到项目需要的 ${input.packageManager}，当前系统也没有可用的 Node.js 官方安装包。请在 DSH 所用环境中安装后重试；需求草稿会保留。` }
 }
