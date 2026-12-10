@@ -11,6 +11,8 @@ export const SURFACES = `/* the workspace: flat on the host's own background, sh
 .ac-inline .ac-action-dock{position:relative;top:0;margin:8px 12px 0}.ac-conversation-run .ac-action-dock{position:sticky;top:6px}
 /* surfaces in the conversation: flat, one hairline, no glow */
 .ac-inline,.ac-conversation-run,.ac-composer-settings{position:relative;isolation:isolate;border-color:transparent;border-radius:var(--ac-r-lg);background:var(--ac-bg);box-shadow:var(--ac-v-shadow)}
+/* the A|B settings sit in the composer's own column, as wide as DSH's input card, instead of spanning the whole dock; outside DSH the variables are absent and the panel keeps its container's width */
+.ac-composer-settings{box-sizing:border-box;width:calc(100% - 2 * var(--dsh-composer-side-clearance,0px));max-width:var(--dsh-composer-card-max-width,100%);margin-inline:auto;border-radius:var(--dsw-radius-panel,var(--ac-r-lg))}
 /* a running comparison: two thin comets race around the edge at an even speed, whatever the shape */
 .ac-run-ring{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible;display:none}
 :is(.ac-inline:not(.ac-conversation-run .ac-inline)[data-state=running],.ac-conversation-run:has(.ac-inline[data-state=running]),.ac-sheet .ac-action-dock:has(>.ac-bar.running))>.ac-run-ring{display:block}
