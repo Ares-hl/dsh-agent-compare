@@ -4,7 +4,8 @@ export const SURFACE_MODES = `/* dark: the same flat surfaces with a blue cast; 
 --ac-g-panel:var(--ac-bg);--ac-g-bar:var(--ac-bg);--ac-g-card:var(--ac-bg);--ac-g-field:var(--ac-bg);--ac-g-lens:var(--ac-bg);
 --ac-v-edge:color-mix(in srgb,var(--ac-v-brand) 26%,transparent);
 --ac-v-shadow:0 0 0 1px var(--ac-v-edge);--ac-v-lift:0 0 0 1px color-mix(in srgb,var(--ac-v-brand) 44%,transparent);
---ac-p-shadow:inset 0 0 0 1px var(--ac-v-ink);--ac-p-shadow-hover:inset 0 0 0 1px var(--ac-v-ink)}
+--ac-p-shadow:inset 0 0 0 1px var(--ac-v-ink);--ac-p-shadow-hover:inset 0 0 0 1px var(--ac-v-ink);
+--ac-p-fill:color-mix(in srgb,var(--ac-v-brand) 28%,var(--ac-bg));--ac-p-fill-hover:color-mix(in srgb,var(--ac-v-brand) 36%,var(--ac-bg))}
 .ac-sheet{background:var(--ac-bg);border-color:rgba(123,147,255,.16);box-shadow:none}
 .ac-card.picked{box-shadow:0 0 0 1.5px var(--ac-v-brand)}
 .ac-logo{color:var(--ac-v-ink);box-shadow:inset 0 0 0 1px var(--ac-v-ink)}
@@ -12,8 +13,8 @@ export const SURFACE_MODES = `/* dark: the same flat surfaces with a blue cast; 
 .ac-btn,.ac-btn:hover:not(:disabled){background:transparent}
 .ac-btn{box-shadow:inset 0 0 0 1px var(--ac-v-edge)}
 .ac-btn:hover:not(:disabled){background:var(--ac-v-tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-v-brand) 44%,transparent)}
-.ac-btn.primary,.ac-btn.primary:hover:not(:disabled),.ac-btn.sm.primary,.ac-btn.sm.primary:hover:not(:disabled){background:transparent;filter:none;box-shadow:var(--ac-p-shadow)}
-.ac-btn.primary:hover:not(:disabled){background:var(--ac-v-tint-2)}
+.ac-btn.primary,.ac-btn.primary:hover:not(:disabled),.ac-btn.sm.primary,.ac-btn.sm.primary:hover:not(:disabled){background:var(--ac-p-fill);filter:none;box-shadow:var(--ac-p-shadow)}
+.ac-btn.primary:hover:not(:disabled){background:var(--ac-p-fill-hover)}
 .ac-btn.danger,.ac-btn.danger:hover:not(:disabled){background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-err) 36%,transparent)}
 .ac-icon-btn:hover{background:var(--ac-v-tint)}
 .ac-chip,.ac-chip:hover:not(:disabled):not(.on){background:transparent;box-shadow:inset 0 0 0 1px var(--ac-v-edge)}

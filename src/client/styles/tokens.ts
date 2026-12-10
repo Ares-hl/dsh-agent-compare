@@ -1,7 +1,7 @@
 export const TOKENS = `
 .ac-root{--ac-v-brand:#4d6bfe;--ac-v-brand-2:#6c88ff;--ac-v-sky:#45b6ff;--ac-v-ice:#a9e8ff;--ac-v-ink:#3b5af2;--ac-v-fill:#4866fa;--ac-v-soft:#eef3ff;--ac-v-accent:#a9e8ff;--ac-v-doing:#ffa51f;--ac-v-ring:#7d90f8;--ac-brand:var(--ac-v-brand);
 --ac-fg:color-mix(in srgb,var(--dsw-alias-label-primary,#0f1115) 82%,#4d6bfe);--ac-fg2:color-mix(in srgb,var(--dsw-alias-label-secondary,#4b5260) 86%,#4d6bfe);--ac-fg3:color-mix(in srgb,var(--dsw-alias-label-secondary,#596475) 84%,#141c3d);
---ac-v-tint:color-mix(in srgb,var(--ac-v-brand) 4%,var(--ac-bg));--ac-v-tint-2:color-mix(in srgb,var(--ac-v-brand) 8%,var(--ac-bg));--ac-v-edge:color-mix(in srgb,var(--ac-v-brand) 18%,transparent);
+--ac-v-tint:color-mix(in srgb,var(--ac-v-brand) 4%,var(--ac-bg));--ac-v-tint-2:color-mix(in srgb,var(--ac-v-brand) 8%,var(--ac-bg));--ac-p-fill:color-mix(in srgb,var(--ac-v-brand) 12%,var(--ac-bg));--ac-p-fill-hover:color-mix(in srgb,var(--ac-v-brand) 18%,var(--ac-bg));--ac-v-edge:color-mix(in srgb,var(--ac-v-brand) 18%,transparent);
 /* Surfaces are flat and sit on the host's own background: one hairline carries the shape. */
 --ac-g-panel:var(--ac-bg);--ac-g-bar:var(--ac-bg);--ac-g-card:var(--ac-bg);--ac-g-field:var(--ac-bg);--ac-g-lens:var(--ac-bg);
 --ac-g-stroke:none;--ac-g-gloss:none;--ac-g-depth:none;--ac-g-spot:transparent;--ac-g-dust:0;

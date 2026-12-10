@@ -56,8 +56,8 @@ export const SURFACES = `/* the workspace: flat on the host's own background, sh
 .ac-btn{border-radius:var(--ac-r-sm);border-color:transparent;background:transparent;color:var(--ac-v-ink);font-weight:500;box-shadow:inset 0 0 0 1px var(--ac-v-edge);transition:transform .16s var(--ac-v-spring),background .16s,box-shadow .2s}
 .ac-btn:hover:not(:disabled){background:var(--ac-v-tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-v-brand) 34%,transparent)}
 .ac-btn:active:not(:disabled){transform:scale(.97)}
-.ac-btn.primary{background:transparent;color:var(--ac-v-ink);font-weight:600;box-shadow:var(--ac-p-shadow)}
-.ac-btn.primary:hover:not(:disabled){background:var(--ac-v-tint-2);box-shadow:var(--ac-p-shadow-hover)}
+.ac-btn.primary{background:var(--ac-p-fill);color:var(--ac-v-ink);font-weight:600;box-shadow:var(--ac-p-shadow)}
+.ac-btn.primary:hover:not(:disabled){background:var(--ac-p-fill-hover);box-shadow:var(--ac-p-shadow-hover)}
 .ac-btn.sm.primary,.ac-btn.sm.primary:hover:not(:disabled){box-shadow:var(--ac-p-shadow)}
 .ac-btn.danger,.ac-btn.danger:hover:not(:disabled){background:transparent;color:var(--ac-err);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-err) 30%,transparent)}
 .ac-btn.danger:hover:not(:disabled){background:color-mix(in srgb,var(--ac-err) 6%,var(--ac-bg))}
